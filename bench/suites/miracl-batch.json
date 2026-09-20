@@ -1,0 +1,188 @@
+{
+ "name": "miracl-batch",
+ "rounds": 2,
+ "queries": 400,
+ "k": [
+  10,
+  100
+ ],
+ "notes": "Matched worker budgets: every engine's search worker count is the cell's `threads`; run the process under taskset on 8 fast cores. Batched cells are throughput per query, not request latency. Scaled8 and Scaled12 both have a fused tiled batch path ( unfiltered, threads > 1 ). haiiie residual is excluded: its recall@10 ( 0.688 on EN e5 ) is outside the band where these engines compare.",
+ "datasets": [
+  {
+   "kind": "miracl",
+   "lang": "en",
+   "model": "e5-small"
+  },
+  {
+   "kind": "miracl",
+   "lang": "en",
+   "model": "ruri-v3-70m"
+  },
+  {
+   "kind": "miracl",
+   "lang": "ja",
+   "model": "e5-small"
+  },
+  {
+   "kind": "miracl",
+   "lang": "ja",
+   "model": "ruri-v3-70m"
+  }
+ ],
+ "engines": [
+  {
+   "engine": "haiiie-scaled",
+   "label": "haiiie-scaled12",
+   "build": {
+    "bits": 12
+   },
+   "search": [
+    {
+     "batch": 1,
+     "threads": 1
+    },
+    {
+     "batch": 8,
+     "threads": 1
+    },
+    {
+     "batch": 16,
+     "threads": 1
+    },
+    {
+     "batch": 32,
+     "threads": 1
+    },
+    {
+     "batch": 1,
+     "threads": 8
+    },
+    {
+     "batch": 8,
+     "threads": 8
+    },
+    {
+     "batch": 16,
+     "threads": 8
+    },
+    {
+     "batch": 32,
+     "threads": 8
+    }
+   ]
+  },
+  {
+   "engine": "faiss",
+   "label": "faiss-flat",
+   "build": {
+    "index": "flat"
+   },
+   "search": [
+    {
+     "batch": 1,
+     "threads": 1
+    },
+    {
+     "batch": 8,
+     "threads": 1
+    },
+    {
+     "batch": 16,
+     "threads": 1
+    },
+    {
+     "batch": 32,
+     "threads": 1
+    },
+    {
+     "batch": 1,
+     "threads": 8
+    },
+    {
+     "batch": 8,
+     "threads": 8
+    },
+    {
+     "batch": 16,
+     "threads": 8
+    },
+    {
+     "batch": 32,
+     "threads": 8
+    }
+   ]
+  },
+  {
+   "engine": "haiiie-scaled",
+   "label": "haiiie-scaled8",
+   "build": {
+    "bits": 8
+   },
+   "search": [
+    {
+     "batch": 1,
+     "threads": 1
+    },
+    {
+     "batch": 8,
+     "threads": 1
+    },
+    {
+     "batch": 16,
+     "threads": 1
+    },
+    {
+     "batch": 32,
+     "threads": 1
+    },
+    {
+     "batch": 1,
+     "threads": 8
+    },
+    {
+     "batch": 8,
+     "threads": 8
+    },
+    {
+     "batch": 16,
+     "threads": 8
+    },
+    {
+     "batch": 32,
+     "threads": 8
+    }
+   ]
+  },
+  {
+   "engine": "faiss",
+   "label": "faiss-hnsw-32",
+   "build": {
+    "index": "hnsw",
+    "M": 32,
+    "efConstruction": 200
+   },
+   "search": [
+    {
+     "batch": 1,
+     "threads": 1,
+     "efSearch": 512
+    },
+    {
+     "batch": 16,
+     "threads": 1,
+     "efSearch": 512
+    },
+    {
+     "batch": 1,
+     "threads": 8,
+     "efSearch": 512
+    },
+    {
+     "batch": 16,
+     "threads": 8,
+     "efSearch": 512
+    }
+   ]
+  }
+ ]
+}

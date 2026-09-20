@@ -1,0 +1,144 @@
+{
+ "name": "miracl-sql",
+ "rounds": 2,
+ "queries": 400,
+ "k": [
+  10,
+  100
+ ],
+ "notes": "One query per call, one search worker for every engine ( the SQL engines have no batch path ). haiiie Scaled12/Scaled8 and FAISS Flat are single-worker anchors run in the same frame. pgvector and libsql are served over loopback; the round trip is included.",
+ "datasets": [
+  {
+   "kind": "miracl",
+   "lang": "en",
+   "model": "e5-small"
+  },
+  {
+   "kind": "miracl",
+   "lang": "en",
+   "model": "ruri-v3-70m"
+  },
+  {
+   "kind": "miracl",
+   "lang": "ja",
+   "model": "e5-small"
+  },
+  {
+   "kind": "miracl",
+   "lang": "ja",
+   "model": "ruri-v3-70m"
+  }
+ ],
+ "engines": [
+  {
+   "engine": "haiiie-scaled",
+   "label": "haiiie-scaled12",
+   "build": {
+    "bits": 12
+   },
+   "search": [
+    {
+     "threads": 1
+    }
+   ]
+  },
+  {
+   "engine": "haiiie-scaled",
+   "label": "haiiie-scaled8",
+   "build": {
+    "bits": 8
+   },
+   "search": [
+    {
+     "threads": 1
+    }
+   ]
+  },
+  {
+   "engine": "faiss",
+   "label": "faiss-flat",
+   "build": {
+    "index": "flat"
+   },
+   "search": [
+    {
+     "threads": 1
+    }
+   ]
+  },
+  {
+   "engine": "sqlite-vec",
+   "label": "sqlite-vec"
+  },
+  {
+   "engine": "sqlite-vector",
+   "label": "sqlite-vector-full",
+   "build": {
+    "mode": "full"
+   }
+  },
+  {
+   "engine": "sqlite-vector",
+   "label": "sqlite-vector-quantize",
+   "build": {
+    "mode": "quantize"
+   }
+  },
+  {
+   "engine": "pgvector",
+   "label": "pgvector-exact",
+   "build": {
+    "index": "none"
+   }
+  },
+  {
+   "engine": "pgvector",
+   "label": "pgvector-ivfflat-1000",
+   "build": {
+    "index": "ivfflat",
+    "lists": 1000
+   },
+   "search": [
+    {
+     "probes": 8
+    },
+    {
+     "probes": 32
+    },
+    {
+     "probes": 128
+    }
+   ]
+  },
+  {
+   "engine": "pgvector",
+   "label": "pgvector-hnsw-16",
+   "build": {
+    "index": "hnsw",
+    "m": 16,
+    "ef_construction": 64
+   },
+   "search": [
+    {
+     "ef_search": 100
+    },
+    {
+     "ef_search": 200
+    },
+    {
+     "ef_search": 400
+    },
+    {
+     "ef_search": 800
+    }
+   ]
+  },
+  {
+   "engine": "libsql",
+   "label": "libsql-exact",
+   "build": {
+    "index": "none"
+   }
+  }
+ ]
+}

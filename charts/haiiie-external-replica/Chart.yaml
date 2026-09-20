@@ -1,0 +1,5 @@
+apiVersion: v2
+name: haiiie-external-replica
+version: 0.1.0
+appVersion: "0.1.0"
+description: A haiiie Pod with its own read-serving yesnod follower of an external leader

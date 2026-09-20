@@ -1,0 +1,130 @@
+{
+ "name": "smoke",
+ "rounds": 2,
+ "queries": 50,
+ "k": [
+  10,
+  100
+ ],
+ "verify_queries": 50,
+ "datasets": [
+  {
+   "kind": "synthetic",
+   "n": 20000,
+   "nq": 50,
+   "dims": 64,
+   "metric": "angular"
+  }
+ ],
+ "engines": [
+  {
+   "engine": "faiss",
+   "label": "faiss-flat",
+   "build": {
+    "index": "flat"
+   }
+  },
+  {
+   "engine": "faiss",
+   "label": "faiss-ivfflat",
+   "build": {
+    "index": "ivfflat",
+    "nlist": 64
+   },
+   "search": [
+    {
+     "nprobe": 4
+    },
+    {
+     "nprobe": 16
+    }
+   ]
+  },
+  {
+   "engine": "faiss",
+   "label": "faiss-hnsw",
+   "build": {
+    "index": "hnsw",
+    "M": 16
+   },
+   "search": [
+    {
+     "efSearch": 32
+    }
+   ]
+  },
+  {
+   "engine": "sqlite-vec",
+   "label": "sqlite-vec"
+  },
+  {
+   "engine": "sqlite-vector",
+   "label": "sqlite-vector-full",
+   "build": {
+    "mode": "full"
+   }
+  },
+  {
+   "engine": "sqlite-vector",
+   "label": "sqlite-vector-quantize",
+   "build": {
+    "mode": "quantize"
+   }
+  },
+  {
+   "engine": "pgvector",
+   "label": "pgvector-exact",
+   "build": {
+    "index": "none"
+   }
+  },
+  {
+   "engine": "pgvector",
+   "label": "pgvector-hnsw",
+   "build": {
+    "index": "hnsw",
+    "m": 16,
+    "ef_construction": 64
+   },
+   "search": [
+    {
+     "ef_search": 40
+    }
+   ]
+  },
+  {
+   "engine": "haiiie-residual",
+   "label": "haiiie-residual"
+  },
+  {
+   "engine": "libsql",
+   "label": "libsql-exact",
+   "build": {
+    "index": "none"
+   }
+  },
+  {
+   "engine": "libsql",
+   "label": "libsql-diskann",
+   "build": {
+    "index": "diskann",
+    "search_l": 200
+   }
+  },
+  {
+   "engine": "haiiie-scaled",
+   "label": "haiiie-scaled8",
+   "build": {
+    "bits": 8
+   }
+  },
+  {
+   "engine": "haiiie-scaled",
+   "label": "haiiie-scaled12",
+   "build": {
+    "bits": 12
+   }
+  }
+ ],
+ "gate_wait_s": 0
+}

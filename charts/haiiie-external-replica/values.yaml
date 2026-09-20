@@ -1,0 +1,48 @@
+# This chart is inert until a leader endpoint and, for HTTPS, a TLS Secret are set.
+leader:
+  # The external leader's control/replication URL, preferably a stable Service.
+  endpoint: ""
+  # Explicit evaluation-only opt-in for an HTTP replication endpoint.
+  allowInsecure: false
+  tls:
+    # Existing Secret with ca.crt, tls.crt and tls.key, authorized by the leader.
+    secretName: ""
+    # Override only when the certificate name differs from endpoint's host.
+    domain: ""
+
+yesno:
+  image: yesnod:local
+  imagePullPolicy: IfNotPresent
+  shutdownGraceSecs: 30
+  storage:
+    size: 10Gi
+    storageClassName: local-storage
+  resources: {}
+
+haiiie:
+  image: haiiie:local
+  imagePullPolicy: IfNotPresent
+  namespace: 1
+  port: 50071
+  threads: 8
+  rustLog: info
+  # A model-bound index needs its exact model inside the image.
+  residualModelPath: ""
+  resources: {}
+  probes:
+    readiness:
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 2
+    liveness:
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    startup:
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 60
+
+service:
+  type: ClusterIP
+  port: 50071

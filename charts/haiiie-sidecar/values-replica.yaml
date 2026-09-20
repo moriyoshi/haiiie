@@ -1,0 +1,22 @@
+# Read-serving replica profile for an existing index in an operator-managed
+# YesnoCluster. Each follower yesnod replicates from the cluster leader and
+# rendezvous with its local haiiied peer over /run/yesno/plugin.sock.
+#
+# Apply after values-secure.yaml for a secure cluster. The operator still runs
+# the plugin in every instance Pod, including the leader; only follower peers
+# are exposed by this profile's Service.
+plugin:
+  index:
+    # The index must be created on the leader before follower reads become ready.
+    createDims: null
+  # A follower refuses socket writes. Do not configure the peer's optional
+  # Flight writer or checkpoint control against the follower's loopback ports.
+  flight:
+    enabled: false
+  control:
+    enabled: false
+service:
+  leader:
+    enabled: false
+  followers:
+    enabled: true

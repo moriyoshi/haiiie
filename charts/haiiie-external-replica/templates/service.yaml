@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "haiiie-external-replica.name" . }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+{{ include "haiiie-external-replica.selector" . | indent 4 }}
+  ports:
+    - name: haiiie-grpc
+      port: {{ .Values.service.port }}
+      targetPort: haiiie-grpc
+      protocol: TCP

@@ -1,0 +1,144 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "haiiie-external-replica.name" . }}
+spec:
+  replicas: 1
+  # yesnod takes an exclusive flock on the PVC; never overlap old and new Pods.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+{{ include "haiiie-external-replica.selector" . | indent 6 }}
+  template:
+    metadata:
+      labels:
+{{ include "haiiie-external-replica.selector" . | indent 8 }}
+      annotations:
+        checksum/yesnod-config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if hasPrefix "https://" .Values.leader.endpoint }}
+        replica-tls-secret: {{ .Values.leader.tls.secretName | quote }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ add (int .Values.yesno.shutdownGraceSecs) 10 }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: yesnod
+          image: {{ required "yesno.image is required" .Values.yesno.image | quote }}
+          imagePullPolicy: {{ .Values.yesno.imagePullPolicy }}
+          args:
+            - --config
+            - /etc/yesno/yesnod.toml
+          ports:
+            - name: yesno-metrics
+              containerPort: 9750
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: yesno-metrics
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: yesno-metrics
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: yesno-metrics
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: yesno-data
+              mountPath: /var/lib/yesno
+            - name: yesno-config
+              mountPath: /etc/yesno
+              readOnly: true
+            - name: plugin-run
+              mountPath: /run/yesno
+            {{- if hasPrefix "https://" .Values.leader.endpoint }}
+            - name: replica-tls
+              mountPath: /etc/yesno/replication
+              readOnly: true
+            {{- end }}
+          {{- with .Values.yesno.resources }}
+          resources:
+{{ toYaml . | indent 12 }}
+          {{- end }}
+        - name: haiiie
+          image: {{ required "haiiie.image is required" .Values.haiiie.image | quote }}
+          imagePullPolicy: {{ .Values.haiiie.imagePullPolicy }}
+          args:
+            - --peer-socket
+            - /run/yesno/plugin.sock
+            - --listen
+            - {{ printf "0.0.0.0:%v" .Values.haiiie.port | quote }}
+            - --namespace
+            - {{ .Values.haiiie.namespace | quote }}
+            {{- with .Values.haiiie.threads }}
+            - --threads
+            - {{ . | quote }}
+            {{- end }}
+            {{- with .Values.haiiie.residualModelPath }}
+            - --residual-model
+            - {{ . | quote }}
+            {{- end }}
+          env:
+            - name: RUST_LOG
+              value: {{ .Values.haiiie.rustLog | quote }}
+          ports:
+            - name: haiiie-grpc
+              containerPort: {{ .Values.haiiie.port }}
+          startupProbe:
+            exec:
+              command:
+                - /usr/local/bin/haiiie
+                - --server
+                - {{ printf "http://127.0.0.1:%v" .Values.haiiie.port | quote }}
+                - describe
+{{ toYaml .Values.haiiie.probes.startup | indent 12 }}
+          readinessProbe:
+            exec:
+              command:
+                - /usr/local/bin/haiiie
+                - --server
+                - {{ printf "http://127.0.0.1:%v" .Values.haiiie.port | quote }}
+                - describe
+{{ toYaml .Values.haiiie.probes.readiness | indent 12 }}
+          livenessProbe:
+            tcpSocket:
+              port: haiiie-grpc
+{{ toYaml .Values.haiiie.probes.liveness | indent 12 }}
+          volumeMounts:
+            - name: plugin-run
+              mountPath: /run/yesno
+          {{- with .Values.haiiie.resources }}
+          resources:
+{{ toYaml . | indent 12 }}
+          {{- end }}
+      volumes:
+        - name: yesno-data
+          persistentVolumeClaim:
+            claimName: {{ include "haiiie-external-replica.name" . }}-data
+        - name: yesno-config
+          configMap:
+            name: {{ include "haiiie-external-replica.name" . }}-config
+        - name: plugin-run
+          emptyDir: {}
+        {{- if hasPrefix "https://" .Values.leader.endpoint }}
+        - name: replica-tls
+          secret:
+            secretName: {{ .Values.leader.tls.secretName | quote }}
+            defaultMode: 288 # 0440; readable by the shared fsGroup.
+        {{- end }}

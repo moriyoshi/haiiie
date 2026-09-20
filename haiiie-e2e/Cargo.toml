@@ -1,0 +1,19 @@
+[package]
+name = "haiiie-e2e"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+haiiie-grpc = { path = "../haiiie-grpc" }
+monty = "0.0.21"
+monty-types = "0.0.21"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "time"] }
+tokio-stream = "0.1"
+tonic = "0.12"
+
+[lints]
+workspace = true

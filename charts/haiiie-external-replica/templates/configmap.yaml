@@ -1,0 +1,35 @@
+{{- include "haiiie-external-replica.validate" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "haiiie-external-replica.name" . }}-config
+data:
+  yesnod.toml: |
+    [server]
+    role = "follower"
+    data_dir = "/var/lib/yesno"
+    shutdown_grace_secs = {{ .Values.yesno.shutdownGraceSecs }}
+
+    [server.flight]
+    listen = "127.0.0.1:50051"
+
+    [server.metrics]
+    listen = "0.0.0.0:9750"
+
+    [follower]
+    leader = {{ .Values.leader.endpoint | quote }}
+    serve_reads = true
+    {{- if hasPrefix "https://" .Values.leader.endpoint }}
+
+    [follower.tls]
+    ca = "/etc/yesno/replication/ca.crt"
+    cert = "/etc/yesno/replication/tls.crt"
+    key = "/etc/yesno/replication/tls.key"
+    {{- with .Values.leader.tls.domain }}
+    domain = {{ . | quote }}
+    {{- end }}
+    {{- end }}
+
+    [plugin]
+    channel_socket = "/run/yesno/plugin.sock"
+    channel_socket_mode = "0600"

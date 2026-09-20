@@ -1,0 +1,6 @@
+# Results, downloaded datasets and engine scratch directories are local.
+results/
+data/
+work/
+.venv/
+__pycache__/

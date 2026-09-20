@@ -1,0 +1,55 @@
+[project]
+name = "haiiie-bench"
+version = "0.1.0"
+description = "Cross-engine vector search benchmark: haiiie, FAISS, sqlite-vec, sqlite-vector, pgvector, libSQL"
+requires-python = ">=3.10"
+license = "MIT OR Apache-2.0"
+dependencies = [
+    "numpy>=1.24",
+    "h5py>=3.10",
+    "faiss-cpu>=1.15,<2",
+    "sqlite-vec>=0.1.9",
+    "sqliteai-vector>=1.1.2",
+    "psycopg[binary]>=3.2",
+    "haiiie-python",
+    "libsql>=0.1.11",
+    "cffi>=2.1.1",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "mypy>=1.13"]
+# Only for `python -m vecbench prepare-miracl`, which embeds the corpus on a CUDA
+# device; benchmark runs read the prepared vectors and do not need it.
+embed = ["torch>=2.14", "transformers>=5.18", "sentence-transformers>=6.1"]
+
+[tool.uv.sources]
+haiiie-python = { path = "../python" }
+# CUDA 13 wheels: the GB10 ( sm_121 ) host needs them; the default index is CPU-only on aarch64.
+torch = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv]
+package = false
+# The haiiie binding is built from ../python. Rebuild it on every sync so a run
+# always measures the current source tree, whose state the manifest records.
+reinstall-package = ["haiiie-python"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["vecbench", "tests"]
+warn_unreachable = true
+
+# These ship no type information. Listing them is the explicit, reviewable
+# boundary of what mypy cannot check; nothing else may be untyped.
+[[tool.mypy.overrides]]
+module = ["faiss", "sqlite_vec", "sqlite_vector", "h5py", "haiiie", "haiiie.*", "sentence_transformers", "transformers", "torch"]
+ignore_missing_imports = true

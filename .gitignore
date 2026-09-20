@@ -1,0 +1,14 @@
+/target
+.agents-workspace/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+.venv/
+/build/
+/python/*.egg-info/
+
+/python/haiiie/_native*.so
+/python/haiiie/_native*.pyd
+/python/haiiie/_native*.dll
+/python/haiiie/_native*.dylib
