@@ -14,9 +14,9 @@ jobs:
     steps:
       # Both repositories are checked out **under the workspace**, as siblings.
       # `actions/checkout` refuses a `path:` that escapes the workspace, so the
-      # earlier `path: ../yesno` could not have worked; this layout is what makes
-      # the manifest's `../../yesno/yesno-core` resolve, because a crate at
-      # `haiiie/haiiie-core/` reaches `yesno/yesno-core` by exactly that route.
+      # earlier `path: ../yesnodb` could not have worked; this layout is what makes
+      # the manifest's `../../yesnodb/yesno-core` resolve, because a crate at
+      # `haiiie/haiiie-core/` reaches `yesnodb/yesno-core` by exactly that route.
       - uses: actions/checkout@v4
         with:
           path: haiiie
@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: moriyoshi/yesnodb
-          path: yesno
+          path: yesnodb
           ref: c5b3696a59dca077ca7f4ececedf20145f184b5b
 
       - uses: dtolnay/rust-toolchain@stable
@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: moriyoshi/yesnodb
-          path: yesno
+          path: yesnodb
           ref: c5b3696a59dca077ca7f4ececedf20145f184b5b
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -75,7 +75,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: moriyoshi/yesnodb
-          path: yesno
+          path: yesnodb
           ref: c5b3696a59dca077ca7f4ececedf20145f184b5b
       # yesno's current floor is 1.98; check the full consumer workspace there.
       - uses: dtolnay/rust-toolchain@1.98.0
@@ -96,7 +96,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: moriyoshi/yesnodb
-          path: yesno
+          path: yesnodb
           ref: c5b3696a59dca077ca7f4ececedf20145f184b5b
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2

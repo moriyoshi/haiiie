@@ -13,7 +13,7 @@ from workspace_members import member_paths
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN_FILE = ROOT / "YESNO_REVISION"
-YESNO = (ROOT / "../yesno").resolve()
+YESNO = (ROOT / "../yesnodb").resolve()
 
 
 def git(*args: str) -> str:

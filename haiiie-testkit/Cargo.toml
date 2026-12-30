@@ -16,7 +16,7 @@ haiiie-core = { path = "../haiiie-core" }
 # which **container kinds** the corpora produce, which is a fact about the
 # storage engine's representation and cannot be observed through haiiie's own
 # API. Adding it here keeps this crate's normal dependency count at one.
-yesno-core = { path = "../../yesno/yesno-core" }
+yesno-core = { path = "../../yesnodb/yesno-core" }
 proptest = "1"
 tempfile = "3"
 

@@ -208,8 +208,8 @@ not improve this foreground read. The 179 ms excludes warming; the paired
 phase sum median is about 433 ms and still excludes startup/connection/range
 discovery, so it is not measured end-to-end restore latency. Earlier
 771/836/781 ms cold results remain another frame. Raw construction is
-`../yesno/.agents/docs/LTM/cold-peer-page-warming-20261006.md` and
-`../yesno/.agents-workspace/tmp/cold-prewarm-20261006/`.
+`../yesnodb/.agents/docs/LTM/cold-peer-page-warming-20261006.md` and
+`../yesnodb/.agents-workspace/tmp/cold-prewarm-20261006/`.
 Physical offsets are checkpoint-specific oracle information, not a haiiie
 prefetch plan. Any real facility must let yesno resolve logical reads to
 bounded version-valid spans; RPC batching alone does not imply read-ahead.

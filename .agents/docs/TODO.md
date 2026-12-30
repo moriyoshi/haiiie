@@ -1514,7 +1514,7 @@ explicit seed and source fingerprint; its held-out validation is recorded in the
 2026-09-23 JOURNAL entry. The incompatible SimHash plus retained-float rerank
 surface has been removed; residual ingest is the sole float-to-code product path.
 The 2026-09-21 expression-math prescription is delivered under
-`../yesno/.agents-workspace/tmp/haiiie-expression-math-prescription-20260921/`.
+`../yesnodb/.agents-workspace/tmp/haiiie-expression-math-prescription-20260921/`.
 It measures nested-map normalization and native/selective exact count kernels
 against upstream's fused evaluator. Upstream integration and sparse-code accuracy
 remain separate follow-ups; the new JOURNAL entry records the measurement frame.
@@ -2030,7 +2030,7 @@ asked -- eight milestones of correctness work never measured ingest at all.
   memory, invalidation and selectivity frames:
   `.agents-workspace/tmp/cache-policy-pinned-20261005/REPORT.md`.
   Upstream reproduction and gate status:
-  `../yesno/.agents-workspace/tmp/item3-verdict-20261006.md`.
+  `../yesnodb/.agents-workspace/tmp/item3-verdict-20261006.md`.
   Construction and cache controls are in the 2026-09-20 JOURNAL entries.
 
   **Follow-up, 2026-09-20:** LIVE and attribute stream plans were also being

@@ -173,7 +173,7 @@ def _untracked_digest() -> str:
 def provenance() -> dict[str, Any]:
     diff = subprocess.run(["git", "diff", "--binary", "HEAD"], cwd=REPO, capture_output=True).stdout
     yesno = (REPO / "YESNO_REVISION").read_text().strip() if (REPO / "YESNO_REVISION").exists() else None
-    sibling = REPO.parent / "yesno"
+    sibling = REPO.parent / "yesnodb"
     yesno_head = _git("rev-parse", "HEAD", cwd=sibling) if sibling.exists() else None
     yesno_dirty = bool(_git("status", "--porcelain", "--untracked-files=no", cwd=sibling)) if sibling.exists() else None
     versions: dict[str, str | None] = {}

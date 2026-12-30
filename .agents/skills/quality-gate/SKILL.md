@@ -58,7 +58,7 @@ cargo fmt --all
 - **QG-1.2** For any `#[allow(...)]` introduced in scope, there is a comment explaining why the lint is wrong there.
 - **QG-1.3** If a gate step was added or removed, `EXPECT_STEPS` was updated, and so was QG section 2's table.
 - **QG-1.4** Nothing was added to a structural check's baseline to make it pass ( QG section 2: a list can only shrink ).
-- **QG-1.5** The yesno check ran against the clean pinned sibling ( `YESNO_REVISION` ). A green gate on a floating `../yesno` is not a pinned verdict, and a green haiiie gate is never an upstream verdict.
+- **QG-1.5** The yesno check ran against the clean pinned sibling ( `YESNO_REVISION` ). A green gate on a floating `../yesnodb` is not a pinned verdict, and a green haiiie gate is never an upstream verdict.
 
 Conditional gates. Run them when the scope reaches their surface, and record `PASS` for each one skipped as out of scope, with the reason:
 
@@ -103,7 +103,7 @@ python3 scripts/check-deps.py
 
 - **QG-7.1** `unstable_arrow` is named in one quarantine module only ( P4 ).
 - **QG-7.2** `haiiie-core`'s direct dependencies are still `yesno-core` and `thiserror`, with no `tokio`, `tonic` or `arrow-flight`.
-- **QG-7.3** Nothing in scope is set algebra that belongs upstream ( P5 ). Nothing edits `../yesno`.
+- **QG-7.3** Nothing in scope is set algebra that belongs upstream ( P5 ). Nothing edits `../yesnodb`.
 
 ### Step 8: Research code and constants ( `AGENTS.md` )
 

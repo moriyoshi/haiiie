@@ -44,7 +44,7 @@ embedded test compares exact integer scores with an independent scalar
 construction, then reopens the model-bound index. The real-server
 test compares complete Hamming arrays with FAISS 1.15.1,
 checks a filter and stable-ID deletion, then reopens the index. Run this against
-the clean revision in `YESNO_REVISION`; a local floating `../yesno` tree does
+the clean revision in `YESNO_REVISION`; a local floating `../yesnodb` tree does
 not certify the packaged client.
 
 ## 2. Structural checks

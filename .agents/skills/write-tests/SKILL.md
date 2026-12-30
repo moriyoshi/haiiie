@@ -136,7 +136,7 @@ Follow TESTING sections 5, 6b and 6c while doing it:
 - **Calibrate the injection to survive the summarization** between it and the observable: per-Block statistics, the cardinality-only descent, the planner, any bucketed count.
 - **Record both numbers**, with and without the fault, and place any threshold strictly between them.
 - **Patch a copy, or restore first**, and diff against the pristine copy when the loop ends. A sabotage left in an uncovered site is invisible to every later gate.
-- If the fix lives in `../yesno`, vendor a copy under `.agents-workspace/tmp/` and sabotage that. Never edit the sibling checkout.
+- If the fix lives in `../yesnodb`, vendor a copy under `.agents-workspace/tmp/` and sabotage that. Never edit the sibling checkout.
 
 Undo the break. Note in your report what you broke and what the test read under it. If it did not catch it, the test is measuring the wrong thing -- redesign it.
 

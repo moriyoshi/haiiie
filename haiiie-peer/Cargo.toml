@@ -9,11 +9,11 @@ publish = false
 [dependencies]
 bytemuck = "1"
 haiiie-core = { path = "../haiiie-core" }
-yesno-plugin = { path = "../../yesno/yesno-plugin" }
-yesno-core = { path = "../../yesno/yesno-core" }
-yesno-arrow = { path = "../../yesno/yesno-arrow" }
+yesno-plugin = { path = "../../yesnodb/yesno-plugin" }
+yesno-core = { path = "../../yesnodb/yesno-core" }
+yesno-arrow = { path = "../../yesnodb/yesno-arrow" }
 arrow-array = "59.2"
-yesno-flight = { path = "../../yesno/yesno-flight", default-features = false, features = ["containers"] }
+yesno-flight = { path = "../../yesnodb/yesno-flight", default-features = false, features = ["containers"] }
 tokio = { version = "1", features = ["rt", "net"] }
 tonic = { version = "0.14", features = ["tls-ring"] }
 tonic-prost = "0.14"
@@ -27,7 +27,7 @@ proptest = "1"
 arrow-flight = "59.2"
 tonic = "0.14"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync"] }
-yesno-flight = { path = "../../yesno/yesno-flight", features = ["server"] }
+yesno-flight = { path = "../../yesnodb/yesno-flight", features = ["server"] }
 tokio-stream = { version = "0.1", features = ["net"] }
 
 [lints]

@@ -148,7 +148,7 @@ impl World {
             .enable_all()
             .build()?;
         let yesnod = std::env::var_os("YESNOD_BIN").map_or_else(
-            || workspace.join("../yesno/target/debug/yesnod"),
+            || workspace.join("../yesnodb/target/debug/yesnod"),
             PathBuf::from,
         );
         let haiiied = std::env::var_os("HAIIIED_BIN")

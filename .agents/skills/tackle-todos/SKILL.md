@@ -41,7 +41,7 @@ For each item, assign a category:
 | **exactness** | A path that can return something other than the true top-k under its metric ( `AGENTS.md`: haiiie's promise is exactness ) | High |
 | **correctness** | A wrong result, a violated key-space invariant, a durability or reopen bug | High |
 | **test-gap** | A behaviour with no coverage in the layer that could catch its failure ( `TESTING.md` ) | High |
-| **upstream** | Needs a yesno API, verdict or pin move. Never fixed here: `nothing in ../yesno is ours to change` | Blocked -- report the gate |
+| **upstream** | Needs a yesno API, verdict or pin move. Never fixed here: `nothing in ../yesnodb is ours to change` | Blocked -- report the gate |
 | **performance** | A known slow path with a measurement to prove it; constants need their derivation ( `AGENTS.md` ) | Medium |
 | **ergonomics** | API shape, naming, doc comments, `docs/` pages | Low |
 | **design** | Requires a real design decision ( new abstraction, scope change, dependency, approximation ) | Deferred -- flag for the user |
@@ -77,7 +77,7 @@ For each approved work unit that is genuinely independent, launch an Agent ( `su
 4. Which test layer must cover the change ( `TESTING.md` ), and the instruction to run the full gate before returning:
    `./scripts/gate.sh` ( or `cargo fmt --check && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test --workspace` -- `--workspace` is load-bearing )
 5. The instruction to include the gate result in its final report
-6. `AGENTS.md`'s constraints, restated: no `git checkout`, no `git restore`, no commits, nothing in `../yesno`, no research code in `haiiie-core/src/`
+6. `AGENTS.md`'s constraints, restated: no `git checkout`, no `git restore`, no commits, nothing in `../yesnodb`, no research code in `haiiie-core/src/`
 
 Launch independent units in a single batch so they run concurrently.
 

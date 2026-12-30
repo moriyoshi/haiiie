@@ -14,7 +14,7 @@ it.
 `AGENTS.md` ( `CLAUDE.md` is a symlink to it ) is binding. The three rules most
 likely to bite on this task:
 
-* **`../yesno` is not ours to change.** Do not run its gates, edit its source, or
+* **`../yesnodb` is not ours to change.** Do not run its gates, edit its source, or
   commit in its tree. Reading it is expected and encouraged.
 * **Scratch goes under `./.agents-workspace/tmp`, never `/tmp`.** A measurement
   run lost its write-ahead log to a routine `/tmp` cleanup and the failure looked

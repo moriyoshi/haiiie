@@ -10,10 +10,10 @@ cargo build --bin haiiied
 if [[ -n "${CARGO_TARGET_DIR:-}" ]]; then
     e2e_target=$(realpath "$CARGO_TARGET_DIR")
     yesnod_target="$e2e_target/yesnod-workspace"
-    cargo build --locked --manifest-path ../yesno/Cargo.toml --target-dir "$yesnod_target" -p yesno-server --bin yesnod
+    cargo build --locked --manifest-path ../yesnodb/Cargo.toml --target-dir "$yesnod_target" -p yesno-server --bin yesnod
     export YESNOD_BIN="${YESNOD_BIN:-$yesnod_target/debug/yesnod}"
     export HAIIIED_BIN="${HAIIIED_BIN:-$e2e_target/debug/haiiied}"
 else
-    cargo build --locked --manifest-path ../yesno/Cargo.toml -p yesno-server --bin yesnod
+    cargo build --locked --manifest-path ../yesnodb/Cargo.toml -p yesno-server --bin yesnod
 fi
 cargo run -p haiiie-e2e -- "$@"

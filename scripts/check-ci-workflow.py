@@ -7,7 +7,7 @@ Why this is a gate step rather than something CI would tell us
 CI cannot tell us. The workflow has never executed, and both of the defects
 this check encodes were found by reading it rather than by running it:
 
-* ``path: ../yesno`` on ``actions/checkout``. The action refuses a path that
+* ``path: ../yesnodb`` on ``actions/checkout``. The action refuses a path that
   escapes the workspace, so *both jobs* would have failed at their second step,
   every time, for as long as the file existed.
 * a global ``RUSTFLAGS: -D warnings``. ``RUSTFLAGS`` reaches path dependencies --
@@ -27,7 +27,7 @@ The load-bearing invariants are that **the manifest's path dependency and the
 workflow's checkout paths have to agree** and that every build job checks out the
 exact SHA in `YESNO_REVISION`. The script checks both rather than trusting
 the copied values to stay synchronized. A crate at
-``haiiie/haiiie-core/`` reaching ``../../yesno/yesno-core`` requires this
+``haiiie/haiiie-core/`` reaching ``../../yesnodb/yesno-core`` requires this
 repository checked out one level down and the storage engine beside it under
 that exact directory name. Rename either and the build breaks in CI only.
 
@@ -155,7 +155,7 @@ def main() -> int:
             if "cargo " not in block and "gate.sh" not in block and "gate-e2e.sh" not in block:
                 continue
             # **Exact values, not substrings.** `path: haiiie` is a substring of
-            # `path: haiiie-renamed`, and `path: yesno` of `path: yesnodb`, so a
+            # `path: haiiie-renamed`, and `path: yesnodb` of `path: yesnodb-old`, so a
             # containment test silently accepts exactly the renames this exists
             # to catch. A sabotage found it twice before the third form stuck.
             have = set(re.findall(r"^\s*path:\s*(\S+)\s*$", block, re.M))

@@ -14,7 +14,7 @@
 * [./.agents/skills/](./.agents/skills/) ... agent skills adopted from yesnodb and rewritten for haiiie ( `quality-gate`, `write-tests`, `tackle-todos`, and the memory skills `good-sleep`, `deep-sleep`, `reconcile-journal-ltm`, `distill-memories` ). `.claude/skills` links to it.
 * Historical design notes and upstream prescriptions are archived in [JOURNAL.md](./.agents/docs/JOURNAL.md); use `ARCHITECTURE.md` for what exists and `TODO.md` for queued work.
 
-This harness is adopted from [yesnodb](../yesno), which haiiie is built on. Where a
+This harness is adopted from [yesnodb](../yesnodb), which haiiie is built on. Where a
 rule below is stated without a haiiie-specific reason, the reason is in that repository's
 `AGENTS.md` and the rule was kept because it transfers. Rules that did **not** transfer
 were dropped rather than copied: haiiie has no Bazel, no PostgreSQL ABI, no `roaring`
@@ -184,7 +184,7 @@ The user's shell sets aliases and options that break non-interactive scripts:
 
 ## Working With Upstream ( yesnodb )
 
-* haiiie consumes yesnodb; **nothing in `../yesno` is ours to change.** Do not run its
+* haiiie consumes yesnodb; **nothing in `../yesnodb` is ours to change.** Do not run its
   gates, edit its source, or commit in its tree.
 * Something that is set algebra rather than similarity belongs upstream. File a
   prescription; do not build it here and call it done. See `JOURNAL.md`, 2026-09-13.

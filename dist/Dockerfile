@@ -8,9 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends git && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY YESNO_REVISION /src/YESNO_REVISION
-RUN git clone https://github.com/moriyoshi/yesnodb.git /src/yesno && \
-    git -C /src/yesno reset --hard "$(cat /src/YESNO_REVISION)" && \
-    test "$(git -C /src/yesno rev-parse HEAD)" = "$(cat /src/YESNO_REVISION)"
+RUN git clone https://github.com/moriyoshi/yesnodb.git /src/yesnodb && \
+    git -C /src/yesnodb reset --hard "$(cat /src/YESNO_REVISION)" && \
+    test "$(git -C /src/yesnodb rev-parse HEAD)" = "$(cat /src/YESNO_REVISION)"
 COPY . /src/haiiie
 WORKDIR /src/haiiie
 RUN cargo build --release --locked -p haiiie-cli

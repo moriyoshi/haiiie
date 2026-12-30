@@ -1,7 +1,7 @@
 # haiiie Project Overview
 
 **haiiie** ( はい / いいえ, Japanese for *yes* / *no* ) is an exact stored-code
-vector search engine built on [yesnodb](../yesno). Ordinary indexes rank D-bit
+vector search engine built on [yesnodb](../yesnodb). Ordinary indexes rank D-bit
 codes by four binary similarities; model-bound residual indexes rank a fixed
 64-byte code by their named integer score. Embedded scaled8 and scaled12
 modes fit a shared coordinate-range model and rank packed normalized integer
