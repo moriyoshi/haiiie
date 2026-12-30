@@ -3,13 +3,19 @@
 Each layer exists to catch something the others structurally cannot. Know which one
 your change threatens.
 
-| layer | file | catches |
+| layer | where | catches |
 |---|---|---|
-| oracle | `tests/oracle.rs` | wrong answers, against a brute-force scorer |
-| path equivalence | `tests/differential.rs` | one kernel disagreeing with another |
-| allocation | `tests/allocation.rs` | a non-materializing path decaying into a materializing one |
-| durability | `tests/durability.rs` | anything that only works before a reopen |
-| determinism | `tests/determinism.rs` | thread-count-dependent results |
+| oracle | the scorer is `haiiie-testkit/src/oracle.rs`; its own properties are `haiiie-testkit/tests/oracle.rs`; `m1_index.rs`, `m2_inverted.rs`, `m5_stats.rs`, `compaction.rs` and `churn.rs` compare against it | wrong answers, against a brute-force scorer |
+| path equivalence | `haiiie-testkit/tests/m2_inverted.rs` forces `Gather`, `DenseScan` and the `Tiled`, `CarrySave` and `Ripple` kernels; `m1_index.rs` crosses `MemStore` with `YesnoStore`; `haiiie-core/tests/csa.rs` checks carry-save against ripple below the index | one kernel disagreeing with another |
+| allocation | `haiiie-testkit/tests/allocation.rs`, `haiiie-embed/tests/scaled_allocation.rs` | a non-materializing path decaying into a materializing one; fused scaled overhead compared with matched store traversal |
+| durability | no single file: reopen assertions in `m1_index.rs`, `compaction.rs`, `churn.rs`, `key_layout.rs`, `row_boundary.rs`, `attributes.rs`, `filter_algebra.rs`, and the `haiiie-embed` tests | anything that only works before a reopen |
+| determinism | `haiiie-testkit/tests/m6_parallel.rs` | thread-count-dependent results |
+| service boundary | `haiiie-grpc/tests/remote_equals_embedded.rs`, `haiiie-peer/tests/channel.rs` | a wire or socket path disagreeing with the in-process one |
+
+No script checks this table against the tree. It named three files that never existed
+( `differential.rs`, `durability.rs`, `determinism.rs` ) until 2026-10-14, so find a
+layer's tests by what they assert ( `PathHint::`, `Kernel::`, a reopen ) when the table
+and the tree disagree.
 
 ## Real-process scenarios
 
@@ -37,7 +43,55 @@ stable-ID delete/re-add, then reopens the database before rechecking results.
 `python/tests/test_local.py` runs the native binary adapter against a brute-force exact Hamming oracle, exercises composed filters and stable-ID mutation, and reopens after a checkpoint. `python/tests/test_residual_local.py` builds a deterministic model, checks exact signed scores against a separate scalar construction, and covers filters, packed-tile ingest, point overwrite, partial ingest, model mismatch and reopen. The generator check compares shipped Python stubs with the sole proto source.
 `python/tests/test_scaled8_local.py` checks fit-model bytes, exact signed-byte scores against a separate NumPy integer-dot construction, filters, reopen and model mismatch.
 `python/tests/test_scaled12_local.py` checks fitted packed 12-bit scores against a separate NumPy integer-dot construction, filters, reopen and model mismatch.
+Its wide short-batch test reopens 8,193 rows at D384, checks full ordered scores
+and IDs for batches7/8/15/16 at one/eight workers, then deletes two rows and
+reopens below the 8,192-live-row dispatch scope. Sparse IDs, repeated rows and
+term filters cover live cardinality, deterministic ties and the serial fallback.
+The Scaled12 Rust SIMD property checks all four physical query-group widths
+against independent signed-code dots, including extreme weights, crossing row
+words, and untouched inactive score suffixes. Its reopened fused-batch property
+checks every tail length one through sixteen against single-query full results
+at one/eight workers, including deletes, re-adds, distant IDs and oversized k.
+A round-down sabotage is caught at batch21, where the fifth tail query is lost.
+For explicit NEON coordinate enumeration, duplicating coordinate14 in place
+of15 fails the retained independent dot property at D16; the full failing
+integer arrays and good-control run are recorded in JOURNAL 2026-10-14.
 The CI Python job runs these checks on the pinned yesno revision.
+
+The Scaled8 SDOT property now constructs its expected signed-coordinate dot
+independently, checks every active query count1..16 and all four physical SIMD
+group widths, preserves nonzero inactive score suffixes, and covers partial
+coordinate groups and maximum8192-coordinate accumulation without cancellation.
+A private round-down fault loses query5 at D1 and fails this property. The
+single-query progressive arm additionally packs sixteen consecutive coordinates
+per SDOT operand and horizontally reduces its four i32 lanes; the same independent
+property covers widths15/16/17/31/32/33, nonzero inactive weights and score suffixes,
+zero codes and maximum-width accumulation. Replacing the horizontal sum with
+lane0 in a private copy fails at D16:1,016,196,865 versus -70,208,331. The
+specialization is little-endian AArch64 only; other targets retain the scalar path. The
+progressive tail test closes/reopens before checking ALL query counts0..33 at
+one/eight workers, so the HIGH8 group optimization is also checked through the
+production codec, including second/third tiles. The zero caller-allocation
+growth guard covers query counts1/8/16 at both worker counts, for certified and
+forced-full scans; the original budgets are unchanged.
+
+The progressive Scaled12 tests reopen the HIGH8/LOW4 format and compare complete
+ordered hits with independently packed signed-coordinate dots, including signed
+extremes, row/block seams, all filter forms, equal discarded bounds, mutations,
+old snapshots and batch tails. An interrupted second LOW prefix changes the
+winner and forces a whole-query retry after the reader slot drains; permanent
+errors do not retry. A separate in-memory provider measures zero caller-allocation
+growth at192->1536 prefixes for certified and full scans, one/eight workers.
+This is not a total native/peer allocation certificate. A native lane guard
+compares identical reopened stored chunks with and without intervening absent
+prefixes and repeated reads, checks every mask word, and allows ZERO extra
+allocation calls for the latter. Restoring the old adapter in a private copy
+fails it. A bounded-cursor test checks Array/Run/Bitmap words, rewinds and EOF,
+then evicts the snapshot and requires no visit from either a cached present
+chunk or a cached lookahead; removing the eviction check fails that test. Channel tests cover real
+arena/inline prefix requests, quota reservation/decline and maximum storable
+ordinals. The two progressive Monty scenarios also run the production codec
+through real yesnod processes and follower replication.
 
 ## 1. The oracle
 
@@ -48,11 +102,18 @@ implementation's bugs.
 
 ## 2. Path equivalence: four oracles for the price of one
 
-`Gather`, `DenseScan`, `Inverted-tiled`, `Inverted-CSA`, `Inverted-ripple` and
-`Counter-array` are six implementations of one function, with the path **forced**
-rather than planned. Five of
-them are oracles for each other. This is the layer that makes it safe to add a fast
+`Gather`, `DenseScan`, and the inverted path under each `Kernel` ( `Tiled`,
+`CarrySave`, `Ripple` ) are five implementations of one function, with the path
+**forced** rather than planned. Four of them are oracles for each other. This is the layer that makes it safe to add a fast
 arm, and the reason the slow arms are never deleted.
+
+Encoder equivalence does not establish input identity. A shared row permutation
+can make serial/parallel encoding and packed/split query results agree while
+assigning vectors to the wrong document IDs. After reopen, compare stored
+ID/code pairs with an independent construction bound to the original input
+order. Calibrate by permuting the shared encoder: the input-binding oracle must
+fail even if representation equivalence still passes. This occurred in the
+2026-10-16 streaming-ingest experiment; its construction is in JOURNAL.md.
 
 ## 3. Properties worth naming
 

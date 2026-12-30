@@ -167,13 +167,14 @@ struct Shared {
     // The snapshot must outlive every lane cursor, which holds this Shared.
     snapshot: Snapshot,
     client: Client,
-    active_handles: Mutex<usize>,
+    budget: Mutex<Budget>,
 }
 
 /// One version pinned by yesnod for the life of this channel connection.
 #[derive(Clone)]
 pub struct PeerSnapshot {
     shared: Arc<Shared>,
+    reservation: Option<Arc<Reservation>>,
 }
 
 impl SetStore for PeerStore {
@@ -187,8 +188,9 @@ impl SetStore for PeerStore {
             shared: Arc::new(Shared {
                 snapshot,
                 client,
-                active_handles: Mutex::new(0),
+                budget: Mutex::new(Budget::default()),
             }),
+            reservation: None,
         })
     }
 
@@ -385,14 +387,14 @@ impl SetSnapshot for PeerSnapshot {
         let base = block
             .checked_mul(65_536)
             .ok_or_else(|| invalid("block address exceeds the ordinal space"))?;
-        let end = base.saturating_add(65_536);
+        let end = base.checked_add(65_536);
         let mut after = base.checked_sub(1);
         let mut any = false;
         loop {
             let (page, more) = self.load_page(key, after)?;
             let mut past = false;
             for ordinal in page.iter().copied() {
-                if ordinal >= end {
+                if end.is_some_and(|end| ordinal >= end) {
                     past = true;
                     break;
                 }
@@ -413,127 +415,324 @@ impl SetSnapshot for PeerSnapshot {
         }
     }
 
-    fn open_lanes(&self, keys: &[u64]) -> Result<Option<Box<dyn Lanes>>> {
-        let limits = self.shared.client.limits();
-        let max_lanes = limits.max_lanes as usize;
-        let groups_needed = keys.len().div_ceil(max_lanes);
-        let mut active = self
-            .shared
-            .active_handles
-            .lock()
-            .map_err(|_| unavailable("peer handle-budget lock was poisoned"))?;
-        // All groups share this snapshot. The server advertises limits that
-        // are valid for its actual arena or inline transport, so no client-side
-        // transport constant belongs here.
-        if groups_needed == 0
-            || groups_needed > (limits.max_handles as usize).saturating_sub(*active)
-        {
+    fn lane_capacity(&self) -> Option<usize> {
+        Some(self.shared.client.limits().max_handles as usize)
+    }
+    fn reserve_lanes(&self, keys: &[u64], handles: usize) -> Result<Option<Box<dyn SetSnapshot>>> {
+        if handles == 0 || self.reservation.is_some() {
             return Ok(None);
         }
-        let mut acquired = Vec::with_capacity(groups_needed);
-        for chunk in keys.chunks(max_lanes) {
-            acquired.push((
-                chunk.to_vec(),
-                from_client(self.shared.snapshot.lanes(chunk.to_vec()))?,
-            ));
+        let mut b = self
+            .shared
+            .budget
+            .lock()
+            .map_err(|_| unavailable("peer budget poisoned"))?;
+        let cap = self.shared.client.limits().max_handles as usize;
+        if handles > cap.saturating_sub(b.reserved + b.optional) {
+            return Ok(None);
         }
-        *active += groups_needed;
-        drop(active);
-        let groups = acquired
-            .into_iter()
-            .map(|(keys, cursor)| PeerLanes {
-                shared: self.shared.clone(),
-                keys,
-                last_requested: None,
-                cursor: Some(cursor),
-                positioned: false,
-                exhausted: false,
-            })
-            .collect::<Vec<_>>();
-        tracing::debug!(
-            lanes = keys.len(),
-            handles = groups.len(),
-            "opened served lanes"
-        );
-        Ok(Some(Box::new(CompositeLanes { groups, max_lanes })))
+        b.reserved += handles;
+        let reservation = Arc::new(Reservation {
+            shared: self.shared.clone(),
+            keys: keys.to_vec(),
+            limit: handles,
+            used: std::sync::atomic::AtomicUsize::new(0),
+        });
+        Ok(Some(Box::new(Self {
+            shared: self.shared.clone(),
+            reservation: Some(reservation),
+        })))
+    }
+    fn supports_bounded_lanes(&self) -> bool {
+        true
+    }
+    fn open_lanes(&self, keys: &[u64]) -> Result<Option<Box<dyn Lanes>>> {
+        self.open_lanes_prefix_range(keys, 0, 1 << 48)
+    }
+    fn open_lanes_prefix_range(
+        &self,
+        keys: &[u64],
+        lo: u64,
+        hi: u64,
+    ) -> Result<Option<Box<dyn Lanes>>> {
+        let Some((groups, ticket, max_lanes)) = self.acquire(keys, lo, hi)? else {
+            return Ok(None);
+        };
+        Ok(Some(Box::new(CompositeLanes {
+            groups,
+            max_lanes,
+            _ticket: ticket,
+        })))
+    }
+    fn open_prefix_batches(
+        &self,
+        keys: &[u64],
+        lo: u64,
+        hi: u64,
+    ) -> Result<Option<Box<dyn haiiie_core::store::PrefixBatches>>> {
+        let Some((groups, ticket, max_lanes)) = self.acquire(keys, lo, hi)? else {
+            return Ok(None);
+        };
+        Ok(Some(Box::new(PeerTargets {
+            groups,
+            max_lanes,
+            _ticket: ticket,
+            prepared: [0; 64],
+            len: 0,
+            last: None,
+        })))
     }
 }
-
+#[derive(Default)]
+struct Budget {
+    active: usize,
+    optional: usize,
+    reserved: usize,
+}
+struct Reservation {
+    shared: Arc<Shared>,
+    keys: Vec<u64>,
+    limit: usize,
+    used: std::sync::atomic::AtomicUsize,
+}
+impl Drop for Reservation {
+    fn drop(&mut self) {
+        debug_assert_eq!(self.used.load(Ordering::Relaxed), 0);
+        if let Ok(mut b) = self.shared.budget.lock() {
+            b.reserved -= self.limit;
+        }
+    }
+}
+struct Ticket {
+    shared: Arc<Shared>,
+    reservation: Option<Arc<Reservation>>,
+    count: usize,
+}
+impl Drop for Ticket {
+    fn drop(&mut self) {
+        if let Ok(mut b) = self.shared.budget.lock() {
+            b.active -= self.count;
+            if let Some(r) = &self.reservation {
+                r.used.fetch_sub(self.count, Ordering::Relaxed);
+            } else {
+                b.optional -= self.count;
+            }
+        }
+    }
+}
+impl PeerSnapshot {
+    fn acquire(
+        &self,
+        keys: &[u64],
+        lo: u64,
+        hi: u64,
+    ) -> Result<Option<(Vec<PeerLanes>, Ticket, usize)>> {
+        if lo > hi || hi > 1 << 48 {
+            return Err(invalid("invalid prefix bounds"));
+        }
+        let limits = self.shared.client.limits();
+        let width = limits.max_lanes as usize;
+        let count = keys.len().div_ceil(width);
+        if count == 0 {
+            return Ok(None);
+        }
+        let mandatory = self
+            .reservation
+            .as_ref()
+            .filter(|r| keys.iter().all(|k| r.keys.contains(k)));
+        let mut b = self
+            .shared
+            .budget
+            .lock()
+            .map_err(|_| unavailable("peer budget poisoned"))?;
+        if let Some(r) = mandatory {
+            let used = r.used.load(Ordering::Relaxed);
+            if count > r.limit.saturating_sub(used) {
+                return Err(invalid("mandatory lane reservation exceeded"));
+            }
+            r.used.fetch_add(count, Ordering::Relaxed);
+        } else {
+            if count > (limits.max_handles as usize).saturating_sub(b.reserved + b.optional) {
+                return Ok(None);
+            }
+            b.optional += count;
+        }
+        b.active += count;
+        drop(b);
+        // Ticket is declared before groups: rollback drops server cursors first.
+        let ticket = Ticket {
+            shared: self.shared.clone(),
+            reservation: mandatory.cloned(),
+            count,
+        };
+        let mut groups = Vec::with_capacity(count);
+        for group in keys.chunks(width) {
+            let cursor = from_client(self.shared.snapshot.lanes_in_prefix_range(
+                group.to_vec(),
+                lo,
+                hi,
+            ))?;
+            groups.push(PeerLanes {
+                shared: self.shared.clone(),
+                keys: group.to_vec(),
+                range: (lo, hi),
+                last_requested: None,
+                cursor: Some(cursor),
+                exhausted: false,
+            });
+        }
+        Ok(Some((groups, ticket, width)))
+    }
+}
 struct CompositeLanes {
     groups: Vec<PeerLanes>,
     max_lanes: usize,
+    _ticket: Ticket,
 }
-
 impl Lanes for CompositeLanes {
     fn read(&mut self, lane: usize, block: u64, out: &mut BlockMask) -> Result<bool> {
+        let mut any = false;
+        self.with_block(lane, block, &mut |mask| {
+            *out = *mask;
+            any = mask.iter().any(|&w| w != 0);
+        })?;
+        Ok(any)
+    }
+    fn with_block(
+        &mut self,
+        lane: usize,
+        block: u64,
+        visit: &mut dyn FnMut(&BlockMask),
+    ) -> Result<()> {
         self.groups
             .get_mut(lane / self.max_lanes)
-            .ok_or_else(|| invalid("lane index is outside this cursor"))?
-            .read(lane % self.max_lanes, block, out)
+            .ok_or_else(|| invalid("lane index out of bounds"))?
+            .with_block(lane % self.max_lanes, block, visit)
     }
 }
-
 struct PeerLanes {
-    // Holding Shared also keeps the upstream Snapshot alive until this cursor
-    // has released its server handle.
     shared: Arc<Shared>,
     keys: Vec<u64>,
+    range: (u64, u64),
     last_requested: Option<u64>,
     cursor: Option<LaneCursor>,
-    positioned: bool,
     exhausted: bool,
 }
-
 impl Drop for PeerLanes {
     fn drop(&mut self) {
-        // Release the server handle before making its budget slot available to
-        // another caller on this snapshot.
         drop(self.cursor.take());
-        if let Ok(mut active) = self.shared.active_handles.lock() {
-            *active = active.saturating_sub(1);
-        }
     }
 }
-
-impl Lanes for PeerLanes {
-    fn read(&mut self, lane: usize, block: u64, out: &mut BlockMask) -> Result<bool> {
-        out.fill(0);
-        let key = *self
-            .keys
-            .get(lane)
-            .ok_or_else(|| invalid("lane index is outside this cursor"))?;
-        if self.last_requested.is_some_and(|previous| block < previous) {
-            return PeerSnapshot {
-                shared: self.shared.clone(),
-            }
-            .load_block(key, block, out);
+impl PeerLanes {
+    fn with_block(
+        &mut self,
+        lane: usize,
+        block: u64,
+        visit: &mut dyn FnMut(&BlockMask),
+    ) -> Result<()> {
+        if lane >= self.keys.len() || block < self.range.0 || block >= self.range.1 {
+            return Err(invalid("lane or prefix outside cursor"));
+        }
+        if self.last_requested.is_some_and(|p| block < p) {
+            drop(self.cursor.take());
+            self.cursor = Some(from_client(self.shared.snapshot.lanes_in_prefix_range(
+                self.keys.clone(),
+                self.range.0,
+                self.range.1,
+            ))?);
+            self.exhausted = false;
         }
         self.last_requested = Some(block);
-        if self.exhausted {
-            return Ok(false);
-        }
-        loop {
-            let cursor = self.cursor.as_mut().expect("cursor lives until drop");
-            if !self.positioned {
+        if !self.exhausted {
+            let cursor = self.cursor.as_mut().expect("cursor owned until drop");
+            while cursor.prefix().is_none_or(|p| p < block) {
                 if !from_client(cursor.advance())? {
                     self.exhausted = true;
-                    return Ok(false);
+                    break;
                 }
-                self.positioned = true;
             }
-            let current = cursor
-                .prefix()
-                .ok_or_else(|| invalid("yesnod cursor has no current block"))?;
-            if current < block {
-                self.positioned = false;
-                continue;
+            if !self.exhausted && cursor.prefix() == Some(block) {
+                return visit_lane(cursor, lane, visit);
             }
-            if current > block {
-                return Ok(false);
-            }
-            let (descriptor, bytes) = from_client(cursor.lane(lane))?;
-            return decode_lane(descriptor, bytes, out);
         }
+        visit(&[0; 1024]);
+        Ok(())
+    }
+}
+// Arena bytes remain borrowed only for this callback. Inline follows the same
+// checked decoder; this does not retain any pointer across an SDK operation.
+fn visit_lane(cursor: &LaneCursor, lane: usize, visit: &mut dyn FnMut(&BlockMask)) -> Result<()> {
+    let (descriptor, bytes) = from_client(cursor.lane(lane))?;
+    if descriptor.kind == LaneKind::Bitmap
+        && cfg!(target_endian = "little")
+        && descriptor.count == 1024
+        && let Ok(words) = bytemuck::try_cast_slice::<u8, u64>(bytes)
+        && let Ok(mask) = <&BlockMask>::try_from(words)
+    {
+        visit(mask);
+        return Ok(());
+    }
+    let mut mask = [0; 1024];
+    decode_lane(descriptor, bytes, &mut mask)?;
+    visit(&mask);
+    Ok(())
+}
+struct PeerTargets {
+    groups: Vec<PeerLanes>,
+    max_lanes: usize,
+    _ticket: Ticket,
+    prepared: [u64; 64],
+    len: usize,
+    last: Option<u64>,
+}
+impl haiiie_core::store::PrefixBatches for PeerTargets {
+    fn prefix_batch_limit(&self) -> usize {
+        (self.groups[0].shared.client.limits().max_blocks as usize).min(64)
+    }
+    fn prepare_prefix_batch(&mut self, p: &[u64]) -> Result<()> {
+        if p.is_empty()
+            || p.len() > self.prefix_batch_limit()
+            || p.windows(2).any(|w| w[0] >= w[1])
+            || self.last.is_some_and(|last| p[0] <= last)
+            || p.iter()
+                .any(|&x| x < self.groups[0].range.0 || x >= self.groups[0].range.1)
+        {
+            return Err(invalid("invalid prefix batch"));
+        }
+        for g in &mut self.groups {
+            let n = from_client(g.cursor.as_mut().unwrap().seek_many(p))?;
+            if n != p.len() {
+                return Err(invalid("prefix count mismatch"));
+            }
+        }
+        self.prepared[..p.len()].copy_from_slice(p);
+        self.len = p.len();
+        self.last = p.last().copied();
+        Ok(())
+    }
+    fn with_prefix_block(
+        &mut self,
+        lane: usize,
+        p: u64,
+        visit: &mut dyn FnMut(&BlockMask),
+    ) -> Result<()> {
+        if self.prepared[..self.len].binary_search(&p).is_err() {
+            return Err(invalid("prefix not prepared"));
+        }
+        let group = self
+            .groups
+            .get_mut(lane / self.max_lanes)
+            .ok_or_else(|| invalid("lane out of bounds"))?;
+        let c = group.cursor.as_mut().unwrap();
+        while c.prefix().is_some_and(|x| x < p) {
+            if !from_client(c.advance())? {
+                return Err(invalid("target batch ended early"));
+            }
+        }
+        if c.prefix() != Some(p) {
+            return Err(invalid("target read moved backward"));
+        }
+        visit_lane(c, lane % self.max_lanes, visit)
     }
 }
 

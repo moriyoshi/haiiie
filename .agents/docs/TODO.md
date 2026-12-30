@@ -5,6 +5,410 @@ Active backlog only. Once an item is addressed, move its work summary into
 
 ## Open Items
 
+- [ ] **progressive-scaled12-qualification** ( 2026-10-19, runtime integrated;
+  HIGH8 active SIMD groups integrated and gated2026-10-20;
+  dedicated single-query SDOT integrated and gated2026-10-22 ):
+  Opt-in `ProgressiveScaled12` / Python `progressive=True` keeps exact D384
+  HIGH8/LOW4 codes, atomic mutations, arbitrary filters, bounded peer cursors,
+  strict discarded-witness certification and full-scan fallback. Packed remains
+  the default/oracle; other dimensions, migration and compaction are unsupported.
+  Pin/CI are c5b3696, protocol4 ( upgrade both sides together ).
+  Nov5 combined checked-trailer + global owner-cache V5 native A/B qualifies:
+  warm EN e5-small1,002,235 rows,D384,k100/M800,one worker,batch1,CPU19,
+  6 samples/arm ( first8 queries ), both launch/fixture orders: C5 ->V5
+  29.730 ->25.209ms/q ( -15.21% ), reversed28.366 ->25.118 ( -11.45% ).
+  Same-code shifts -1.30%/+2.73%; all4 groups qualify first attempt, no retries.
+  All52 boundary checks pass host/disk/EVERY selected core limits unchanged.
+  2,624 full ordered top100 checks match across32 reference queries,8 timed.
+  Cap131072 cached entries per candidate linked-core instance; not cache bytes
+  or a proof of whole-working-set fit. Combined prototype, not owner-only ablation.
+  Source `progressive-singlelock-native-paired-20261105/`;27 harness tests pass.
+  Max sampled combined RSS2,467,799,040bytes under4GiB; all8 processes exit0.
+  Separate eight-worker frames now pass all quiet/exactness checks but do
+  NOT establish a stable source-speed ratio. Single-query: A/B -19.93%/-22.51%,
+  same-code+12.66%/+2.02%; batch8: A/B+1.02%/-17.93%, same-code-2.33%/+9.43%.
+  No parallel gain promoted. Both add2,624 exact checks each over the same32
+  queries. Scratch `progressive-singlelock-native-parallel-20261105/` and
+  `progressive-singlelock-native-batch8-20261105/`;32/33 harness tests pass,
+  real request/affinity faults caught. All16 native processes exit0.
+  Latest400-file/192-WAL audit: left/packed+progressive56 opens each since
+  original FIXTURE_STATE,right20 each,unused split0; exact4864 fence additions.
+  Both new frames'1,033 frozen inputs and92 root gate hashes still match. Earlier held frames
+  and user's attribution of the Oct25 OOM to another session stay in JOURNAL.
+  No older/partial clocks or same-code floors pooled into this new result.
+  NEXT: upstream ownership/capacity/API review plus its own gates and
+  representative writer/metrics costs; parallel/cold gains remain unqualified.
+  CURRENT_REVIEW_INPUTS.json alongside staged patches indexes all3 Nov5 native
+  frames and limits; prepared only, no message or actual-upstream write.
+  Staged trailer/cache patches stay ready,unsent/unintegrated in
+  `progressive-singlelock-native-evening-20261026/`; prior text replay only on
+  upstream65995de. Current upstream HEAD83304df is not replayed/built/gated
+  by us; no actual-upstream change or pin move. Native timing evidence is now
+  available for a prescription; production remains on pinned C5.
+  Latest native A/B: JA ~1M rows, k100/M800, first8 queries for single/batch8
+  calls, six samples per arm in both orders, CPU+disk+all8 selected cores quiet
+  at both edges. At8 workers the integrated variant improves single calls
+  41.31 ->22.43 ms/q ( matched packed36.78 ), batch8 5.61 ->3.73 ms/q.
+  The one-worker JA cells and full16 controls on JA1/8 and EN8 also qualify.
+  All3536 study/control top-100 checks match across64 distinct queries,32 timed.
+  The earlier full16-HIGH short-call regression and batch32 results remain
+  historical frames in JOURNAL, not current-source numbers to reuse.
+  Reopened tests cover0..33 queries; certified/full allocation guards cover
+  1/8/16 queries at1/8 workers with zero caller-allocation growth. The current
+  source passes the pinned-source241-test gate; scalar fallback and ordinary
+  Scaled8 batch dispatch are unchanged. Native provider ownership costs are
+  outside the constant caller-allocation claim.
+  EN follow-up2026-10-21 qualifies single/one-worker119.29 ->84.29 ms/q
+  ( matched packed133.78 ) and batch8/eight-worker5.58 ->3.76 ms/q, six
+  samples per arm in both orders in separate fixed-core windows. Another1720
+  complete ordered top-100 checks match across32 reference queries. At that stage
+  other EN groups were held; the final focused single/eight-worker frame launches
+  zero cells after its failed initial quiet wait. No thresholds were raised.
+  Dedicated single-query SDOT2026-10-22 packs16 consecutive coordinates per
+  operand, preserves exact signed limbs/tails and changes no stored bytes.
+  Warm native D384 ~1M rows, k100/M800, six runs/arm with both orders and
+  all8 selected cores+host+disk quiet: EN1-worker78.12 ->42.07 ms/q,
+  EN8-worker23.06 ->11.67; JA1-worker87.34 ->42.08, JA8-worker22.99 ->14.32.
+  Ranges and construction are in JOURNAL2026-10-22. The full16/eight-worker
+  controls were repeated in a separate frame after an ambiguous JA cell:
+  final medians differ by <1%, with overlapping ranges. No samples pooled.
+  All3200 complete ordered top-100 comparisons across both frames match;
+  signed-coordinate oracle, deliberate horizontal-sum fault and unchanged
+  zero-growth allocation budgets checked before integration. The matching
+  clean-pin workspace gate passes all11 steps and241 executed tests.
+  Remaining: batch8/one-worker and full16/one-worker requalification;
+  Served latency ( arena/inline already have584 exact native comparisons );
+  batch32 JA1-worker completion in a quiet window; build/ingest/checkpoint/
+  cold/peak-memory frames; peer provider allocation attribution; mid-query
+  follower rebootstrap. Native attribution2026-10-22 now measures3 allocation
+  calls per visited warm HIGH bitmap chunk (192/1536 prefixes, six repeats on
+  both corpora), about146k coarse calls/single query over~1M rows. One qualified
+  EN/eight-worker broad profile places89.66-92.32% of wall time in coarse work.
+  Finer per-prefix clocks change execution by~9.5% and are NOT accepted as a
+  production cost breakdown. Next: faithful storage-versus-scoring attribution
+  with an ownership-cache A/B preserving extent pins/eviction safety;
+  storage mechanism belongs upstream, with no speedup inferred from allocation
+  counts. A safe private stack-trailer experiment now reduces native walking
+  from3 to2 calls/chunk (both corpora, six repeats at192/1536 prefixes), but does
+  NOT establish a repeatable parallel latency gain. Homogeneous-X925 retake
+  passes8 groups/3008 full-hit checks: normal8-worker medians differ by<0.6%,
+  swapped EN regresses22.5%; no promotion or pin change. Mixed-model affinity
+  confounded earlier cross-process controls; record topology, use homogeneous
+  comparative sets and retain launch/fixture controls. Benchmark provenance now
+  records optional topology and safely hashes untracked directory symlinks.
+  Oct23 private owner reuse now reaches0 warm walking calls/chunk with a
+  Buffer owner cache plus checked stack trailer (192/1536 native Bitmap prefixes,
+  six repetitions per width per launch, two launches/arm/corpus). All masks and2048
+  full-hit comparisons match; a per-prefix allocation fault fails192 vs0 AFTER
+  exact hits.20 segment tests (including7986 length/drop-order cases),19
+  consumer-lock MVCC cases, standalone fmt/Clippy/workspace tests pass. Existing
+  custom-allocation unsafe site has a new mapping-owner argument; pins include
+  ALL live retired owners after longer reads. Whole-process post-warmup anonymous
+  RSS rises~10.4-10.9 MiB while holding BOTH packed/progressive DBs; not bytes/doc
+  or isolated cache live memory. No idle-cache capacity policy yet. Two AB/AA
+  latency frames qualify (six groups, then four), candidate ABs
+  faster, but identical-code AA differs~13-19% (one nearly tied): no calibrated
+  source speed ratio for that parallel frame. Exact-CPU19 one-worker follow-up
+  (taskset BEFORE startup/warmup) qualifies all four A/B launch/fixture directions:
+  healthy28.24-28.94 -> candidate24.86-25.38 ms/q,10.44-14.03% lower. Six samples
+  per arm, both timed orders, all8 selected X925 cores+host+disk quiet at both
+  edges. Healthy-first same-binary AA differs0.33/1.82%; both cache-first AA
+  groups fail both whole attempts, as does a separate focused retake. No pooling
+  of rejected fragments, so the full attribution remains incomplete. All5952
+  complete top-100 comparisons match across32 distinct queries; qualified cells
+  have identical coarse/fine/prefix/fallback counters. Both frozen frames verify
+  all source/lock/binary/input hashes. Those older-source missing controls remain
+  historical, not fillable with another revision's samples. New latency work now
+  targets the latest range-aware revision below, then measured worker placement;
+  do not infer the eight-worker gain from a serial result.
+  Scratch: `progressive-buffer-cache-singlecpu-20261023/`,
+  `progressive-buffer-cache-singlecpu-controls-20261023/`.
+  Latest control-only retry fails INITIAL quiet wait (core16 idle44.3%,6/8
+  cores quiet), zero query processes/cells; no new timing samples. Independent
+  private bounded-owner prototype now separates original weak ExtentGuard pins
+  from a FIFO strong-Buffer cache (C owners/stripe,64*C/SegmentedMmap, NOT a Db-wide
+  byte/RSS bound). Eviction preserves escaped/older owners via their shared guard;
+  no retained-owner Vec. At experimental C2048, six warm walks of ALL HIGH chunks
+  (EN47,726; JA47,691) allocate0; disabled reuse allocates2/chunk. Small192/1536
+  windows also pass at C0/2/2048, with every word checked. Openings still allocate;
+  complete-query/LOW allocations are not claimed zero. All2560 complete top100
+  checks match across64 distinct query vectors; all frozen hashes verify.23
+  segment tests include23,958 length/drop/capacity cases;19 MVCC cases pass at
+  C0/2/2048;16 unchanged production oracles pass at C2/2048. Three pin-policy
+  faults caught, healthy source restored, private standalone fmt/Clippy/tests
+  pass. First bounded v1 matched follow-up now qualifies2 actual A/B pairs
+  (27.21->25.14 and28.20->25.26 ms/q) plus1 same-binary AA (~1% difference);
+  5/8 groups held,11 whole failed attempts excluded. Its whole warmed process
+  holding BOTH indexes uses16.855-17.285 MiB more anonymous memory across4 paired
+  launches; not isolated cache bytes or a cap. All4688 full-hit checks match.
+  Sources: `progressive-bounded-native-ab-20261023/`. Those numbers do NOT transfer
+  to the new range-aware revision. Source audit found the v1 range check swept
+  all cached weak records per reclamation candidate (derived, not a timed write
+  regression). A NEW private variant keeps cached/uncached maps disjoint and
+  moves weak tracking atomically on admission/eviction. Range lookup inspects1
+  owner among1024 idle owners in the test; calibrated full-scan fault fails1024
+  vs1 while the boolean result stays correct.25 segment tests,19 MVCC cases and
+  16 unchanged production oracles at C2/2048 pass; four sabotages caught, source
+  restored, standalone fmt/Clippy/workspace tests pass. New native frames again
+  pass2560 complete top100 checks and zero warm full-HIGH allocations on EN/JA
+  at experimental C2048; opening/LOW/whole-query work is not called free.
+  Range-aware v2 review patch: `progressive-range-owner-cache-20261023/`; earlier bounded
+  source: `progressive-bounded-owner-cache-20261023/`; zero-query control retry:
+  `progressive-buffer-cache-singlecpu-controls-retake-20261023/`.
+  Keep source/pin unchanged until upstream reviews the latest tracking-transition
+  and address-reuse argument, chooses an aggregate capacity policy and obtains
+  its own full gate verdict. Latest-code latency frame now completes with0/8
+  groups qualifying: all16 whole attempts excluded on CPU/I/O, all4440 complete
+  top100 checks exact; no speedup claim. Sources: `progressive-range-native-ab-20261023/`.
+  Static two-index process observations give13.461-14.738 MiB extra anonymous
+  RSS, not isolated cache bytes. A separate ONE-index process study generates
+  packed truth in another PID, then opens only progressive (fd/maps checked).
+  Two launches/arm/corpus,6 observations/child: one-index anonymous overhead
+  6.25-7.10 MiB on EN/JA~1M D384. All2048 full top100 checks pass across64
+  distinct queries; no swaps; source/input/binary hashes and byte-identical
+  callers verify. Includes prepared queries/truth/allocator state, not cache-only
+  bytes, peak memory, a global bound or Python/haiiied RSS. No timings taken.
+  Source: `progressive-one-index-memory-20261023/`; both research packages pass
+  fmt/Clippy/workspace tests/build. Scoped Arrow59.3.1 ownership API re-review
+  finds no safe public internal-Bytes Weak exposure; still needs upstream review.
+  Oct24 independent latest-source retake now qualifies ALL8 EN one-worker
+  A/B/control groups with SAME binaries/CPU19/cohort8/quiet rules, six samples
+  per arm in both orders. Four actual AB medians27.72-28.31 ->24.70-25.20 ms/q,
+  10.325-12.142% lower across launch/fixture reversal. AA controls differ0.181-
+  3.552%; report cases/controls, not a universal ratio or fixed AA subtraction.
+  One whole6-cell attempt excluded for I/O53,584, no pooling. All4912 complete
+  top100 checks match (32 reference queries, first8 timed), identical work counts
+  and frozen hashes. Source: `progressive-range-native-retake-20261024/`.
+  Latency is warm native EN harness holding BOTH indexes; separate one-index
+  memory result still6.25-7.10 MiB, not proof of single-index latency or a global
+  cap. Current review patch also passes READ-ONLY apply check against clean
+  upstream98deff4 (not compiled/gated there, no pin move). The upstream review
+  packet is in JOURNAL2026-10-24. Next: upstream ownership/publication/reuse
+  review, aggregate capacity/admission policy, representative-scale/concurrent
+  checkpoint and metric-polling cost, then own upstream gates and haiiie integration.
+  Oct24 synthetic update follow-up: one key/shard,4096 native bitmap chunks
+  (32 MiB),256 escaped containers across4 changing checkpoints, then release;
+  16 fresh runs/128 changing checkpoints match original reclamation counters
+  and all reopened contents. Two count-only opposite schedules repeat exactly:
+  capacity2048 first post-change walk573-749 allocations, immediate full repeat15
+  (includes snapshot/KeyStream planning); disabled reuse immediate repeat8461,
+  tiny2/stripe8295. All pin-diagnostic calls allocate0; CPU/lock cost is NOT0.
+  Sources: `progressive-checkpoint-cache-20261024/`. INITIAL timing preflight
+  fails at59% host idle, only1/8 selected cores quiet: zero timing children,
+  no qualified write/miss/diagnostic latency and no promotion of smoke/count
+  times. Ownership, aggregate capacity and concurrent checkpoint/metrics costs
+  remain open. Root92 gate inputs, C5 pin and actual upstream source untouched.
+  Independent System retake now qualifies ALL10 protocols (both orders, original/
+  identical-code/reuse0/tiny2/fit2048),80 changing checkpoints,860160 complete
+  native chunk checks and46080 old-held checks. Fit warm walks11.580/12.816%
+  lower on this32MiB one-key/shard fixture; checkpoint medians+1.031/-5.031%
+  vs original, no consistent penalty direction. Tiny mostly-miss warm walks
+  3.623/4.675% HIGHER: admission/capacity is not free. Repeated warm global
+  counts final11.58-11.92 us vs0.635-0.656, but FIRST final poll51.974/66.452 us
+  vs123.877/154.758 us (original cleans dead weak entries). Do not conflate
+  repeated polling with first-call sweep. Source:
+  `progressive-checkpoint-native-retake-20261024/`. Closes only this small
+  synthetic serial timing gap; global capacity, concurrent metrics/write/read
+  costs at representative scale, upstream review/own gates and integration
+  remain open. No source/pin changes, no old rejected/smoke/count timing pooled.
+  NEW aggregate-budget prototype now replaces the per-stripe multiplier with
+  one shared cached-owner FIFO across files/Db instances in a linked core
+  instance.29 segment tests (all25 previous plus4 cross-file/concurrency cases),
+  19 unchanged MVCC cases and16 unchanged production oracles at TOTAL2/131072,
+  unchanged width guard at0/131072 pass. Four calibrated faults caught/restored,
+  including a per-file runtime selector that the injected-budget unit tests miss.
+  Six real-consumer processes show192 entries moving between TWO128-chunk Dbs
+  (A warm10 ->afterB272 ->rewarm10 allocations),512 fits both. New full native
+  frame:1024 complete top100 checks exact on EN/JA, parent fingerprints identical;
+  six full-HIGH warm walks allocate0 at TOTAL131072 across ALL files/twoDb handles,
+  disabled reuse2/chunk, openings21 separately. Entry bound only, not RSS/bytes,
+  live-pin or uncached-weak-registry bound. All new PRIVATE fmt/Clippy/tests pass.
+  Source: `progressive-aggregate-owner-cache-20261024/`. No old v2 latency/RSS
+  transferred: new measurements below reject blocking miss coordination.
+  Opening latency and concurrent writer/metrics costs still need qualification
+  and upstream capacity/API review.
+  New patch applies read-only to clean C5; root92 inputs/pin and actual upstream
+  unchanged. No private fork shipping or production integration verdict.
+  Oct25 matched ONE-index aggregate-vs-local static memory now measured:
+  0.78-0.86 MiB additional anonymous RSS on EN/JA~1M D384, actual/reversed pairs;
+  identical-local controls differ<=12 KiB, all4096 full top100 checks exact,
+  packed absent by fd/maps, VmSwap0. Includes query/truth/allocator state, not
+  isolated cache bytes, peak/deployment RSS or global memory cap. Source:
+  `progressive-aggregate-memory-20261025/`. No old C5 baseline delta added.
+  Initial provider timing preflight fails79%idle/4of8cores quiet with zero
+  measured children; independent same-binary retake now COMPLETES all20 groups/
+  240 cells on fixed1/8-worker CPU assignments. Tiny aggregate cache is4.704-
+  4.991x slower at8workers and14.5-15.1% slower at1worker vs local;8worker
+  voluntary switches~42.4k vs66-68 per16-pass cell. Fit1worker nearparity,
+  fit8worker direction changes with reversal; no repeatable gain. Source:
+  `progressive-aggregate-provider-retake-20261025/`. These are checked32MiB
+  provider passes, NOT vector-query/served/cold latency. Reject BLOCKING global
+  admission; next implement guarded uncached bypass on contention, retain hard
+  entry/pin bounds, and test held-coordinator progress,1worker overhead and warmup
+  before any upstream adoption. Original driver exits1 on a WRONG final
+  whole-directory immutability assertion: strict corrected audit proves ONLY
+  exact20 open epochs/fences perdir (LOCK2->22, WAL+20 EpochFence,CV0,CRC/LSNvalid),
+  all shard/manifest bytes and original WAL prefix unchanged. No WAL wildcard
+  exemption or data/allocation oracle weakened; original driver/error retained,
+  run-corrected.py reproduces correct checks. All17,039,360 full-mask checks
+  pass (4096 prefixes repeated); no production/pin/source change. Do not promote
+  smoke/count times or infer throughput from static memory.
+  NEW nonblocking admission prototype materialized in
+  `progressive-nonblocking-owner-cache-20261025/`: busy coordinator returns
+  guarded uncached view, including longer view sharing cached-short guard;
+  cache/FIFO cap and required pins unchanged.32 segment tests (29 prior+3),
+  19 MVCC and16 byte-identical oracles at2/131072, unchanged width guard0/131072,
+  seven caught/restored faults and1024 native exact top100 checks pass. Full
+  HIGH warm walking allocations0 at total131072, openings21 separate. No new
+  unsafe site/API/layout/score change; private standalone fmt/Clippy/tests pass.
+  Allocation-only fitting warmup reached primed whole-wave baseline403 at
+  wave7/8 with8workers,62 at wave2 with1worker in two schedules; includes
+  cursor/thread/status/JSON/first-pass CRC setup, not a convergence guarantee
+  or latency. New patch7df758a applies read-only cleanC5; root92/pin unchanged.
+  Matched22-group System runner (blockingV3/localV2 vsV4 +controls) prepared in
+  `progressive-nonblocking-provider-ab-20261025/` but INITIAL preflight fails
+  64%idle/0of8cores quiet: zero measured children/cells. Later68%idle+153144
+  blocks/s also fails. Next fresh quiet retake; do not claim the5x regression
+  fixed or transfer old timing/RSS. Stripe locks can still wait; only admission
+  is nonblocking. No production or actual-upstream edits/gates/integration.
+  Fresh frozen-binary retake `progressive-nonblocking-provider-retake-20261025/`
+  again fails INITIAL CPU quiet wait (61%idle,1of8cores quiet), zero timed
+  children/cells. Later samples also fail CPU/disk; no speed claim or pooling.
+  Corrected scratch `progressive-nonblocking-writer-disk-stress-20261025/`
+  passes12 fresh-process concurrency/reopen cases:8 readers,16 escaped disk
+  Containers,144 dirty checkpoint rounds racing current snapshots+diagnostics,
+  144 additional post-reader dirty checkpoints,48 after producer Db drop/reopen,
+  88,704 whole-word chunk checks. Both
+  disabled/tiny/moderate total caps0/2/512 and evacuation0/2, opposite schedules;
+  all pins/readers0 after release. Post-checkpoint streams assert Paged backing
+  only AFTER live reader roots drain and a second dirty checkpoint evicts the
+  overlay; fresh streams alone do not establish disk reads. Final reopen checks
+  durable latest data. First probe retained separately, no counts pooled. Does not force specific physical slot
+  reuse or measure writer/metrics cost. Private fmt/Clippy/workspace tests pass;
+  backend/92root inputs/pin unchanged. Remaining: qualify matched throughput,
+  writer/metrics/open costs and memory; upstream ownership/API review/gates.
+  Latest frozen-binary wait-frame `progressive-nonblocking-provider-wait-20261025/`
+  reaches all22 planned groups but0 qualify (44 whole attempts excluded on
+  per-core/host load;2 timed cells discarded). All671,744 repeated full-mask
+  checks and strict22-open epoch/WAL audits pass; data/manifest and92 root
+  inputs unchanged. No latency claim. Wait for sustained quiet before another
+  identical retake; safety/allocation counts do not clear the5x regression.
+  NEW settled-host frame now qualifies9/22 groups (28 whole attempts excluded):
+  nonblockingV4 recovers tiny8-worker provider throughput vs blockingV3,
+  5.29->1.16 ms/32MiB checked pass (4.54-4.56x), both launch directions.
+  Tiny localV2 comparison+0.9-1.45%, within one available tiny AA difference1.8%;
+  reverse AA held. Off8-worker nearparity; actual fitting cases still held.
+  Single-worker tiny local-first is13.72% slower (1.993->2.266 ms/pass).
+  Independent4-group focused retake qualifies reverse actual14.12% slower
+  (1.991->2.273) and one AA control0.39%; other two groups held. No sample
+  pooling/old timing transfer. These are provider passes, not native query
+  latency; all masks/strict22-or4-open input audits/92root hashes pass.
+  Sources: `progressive-nonblocking-provider-settled-20261025/`,
+  `progressive-nonblocking-single-miss-20261025/`. Next PRIVATE experiment:
+  remove redundant miss-path stripe acquisitions without ever waiting on the
+  coordinator while holding a stripe or holding two stripes; preserve all
+  guards/caps/tests and remeasure. Source difference is not a measured14% cost
+  decomposition. NEW private V5 implemented in
+  `progressive-singlelock-owner-cache-20261025/`: initial stripe held through
+  coordinator TRY only, no wait; bypass/free admission/longer-owner1 target
+  acquisition, eviction2 after dropping target before any victim. No two
+  stripes/no reverse wait edge.33 segment tests (prior32+strict counter guard),
+  8 caught/restored faults (old path3 vs1),19 MVCC and16 unchanged oracles at
+  2/131072, unchanged width guard0/131072,6 shared-Db count runs and1024 native
+  exact top100 checks pass. Warm full-HIGH walking0, openings21 separate;
+  caller/scorer byte-identical. Corrected writer/metrics/reopen probe passes12
+  cases/88,704 whole masks; all pins/readers0. Private standalone gates pass.
+  New patch5c054ca applies read-only C5;92root inputs/pin unchanged. No old
+  V4 clocks/RSS transferred. Matched10-group System frame prepared in
+  `progressive-singlelock-provider-ab-20261025/`, waiting for initial quiet;
+  miss/parallel speed unmeasured. Post-startup-diagnostic off-mode first count
+  8772 then8192 is reproduced in BOTH V4/V5; warm-command smoke is8192 and
+  fit0, no allocation budget raised. Both constructions/raw failure retained.
+  V5 System runner now completes: initial quiet after461.1s, but0/10 groups
+  qualify (20 whole attempts excluded);315,392 repeated whole-mask checks and
+  strict10-open input audits pass. Sole timed event is rejected local baseline,
+  no V5 clock evidence. Next fresh quiet matched retake of SAME frozen binaries;
+  do not infer speed from1/2 target-lock counts or transfer V4~14% penalty.
+  Fresh same-binary `progressive-singlelock-provider-retake-20261025/`
+  qualifies1/10 groups (18 whole attempts excluded): V5-first serial tiny pair
+  V4 2.28174 ->V5 2.23687 ms/32MiB provider pass, observed-1.97%. Reverse,
+  ALL AA controls, V2 comparison and parallel groups held; no causal speedup,
+  noise-bound transfer or claim the14% penalty is cleared. Exact masks and
+  strict10-open audits/92root hashes pass. Alternative fixed8-X925 check also
+  fails (19%host idle,0/8 quiet), no recompiled caller or assignment change.
+  Next qualified reversal/control frame of SAME binaries; no redesign or
+  safety-suite expansion solely to replace missing clock evidence.
+  COMPLETED focused serial retake:4/4 groups qualify,0 exclusions; V5 is
+  1.70-1.87% faster vsV4, matching same-frame V4 AA differences0.084-0.261%.
+  Separate8/8 qualified follow-up,0 exclusions: parallel V4/V5 direction flips
+  +6.23%/-5.11%, identicalV4 AA varies3.57-9.87%, no parallel source verdict.
+  Direct serial V2/V5 still+12.04-12.09%, V2 AA0.043-0.247%; measured directly,
+  no subtraction/old-noise transfer. All masks/4or8-open strict input audits/
+  92root source hashes pass. Source unchanged; old33tests/8faults/native1024
+  proof retained. Sources: `progressive-singlelock-serial-controls-retake-20261025/`,
+  `progressive-singlelock-parallel-baseline-20261025/`. First failed controls
+  retained; observed upstream scratch CPU contenders were waited out, not
+  stopped or edited; all final runs use original affinity/thresholds.
+  Next end-to-end native-query A/B at representative FITTING total capacity,
+  before further miss-path micro-optimization; these are provider passes,
+  not query/served/cold/RSS results. No inference that12% is one lock's cost.
+  V5 experimental/unshipped; upstream owns capacity/API review/gates, and
+  query/writer/metrics/memory remain.
+  Multi-worker/served/cold and production-like single-index latency remain open;
+  do not rerun the completed four-case EN serial comparison without a new concern.
+  No new bare-borrow API is needed by this
+  prototype. New scratch: `progressive-pinowner-cache-20261022/`,
+  `progressive-pinowner-cache-retake-20261022/` (zero-query failed preflights),
+  `progressive-buffer-owner-cache-20261022/`,
+  `progressive-buffer-trailer-cache-20261022/`,
+  `progressive-buffer-cache-launch-order-20261023/`.
+  New scratch: `progressive-trailer-ab-20261022/`,
+  `progressive-trailer-direct-ab-20261022/` (stopped/topology-confounded),
+  `progressive-trailer-x925-ab-20261022/`.
+  Construction and all held frames are in JOURNAL2026-10-22 and scratch
+  `progressive-phase-profile-20261022/`, `progressive-coarse-profile-20261022/`,
+  `progressive-coarse-retake-20261022/`,
+  `progressive-coarse-quiet-profile-20261022/`,
+  `progressive-native-alloc-profile-20261022/`. Do not enable by default from a native throughput
+  result or the older prototype's payload-volume reduction.
+  Single-query sources, two qualified frames and the failed initial preflight:
+  `progressive-single-sdot-20261022/`, `progressive-single-retake-20261022/`,
+  `progressive-single-full-control-20261022/`.
+  Source/pins/binaries/inputs and failed attempts: scratch directories
+  `progressive-latency-qualification-20261020/`,
+  `progressive-served-qualification-20261020/`,
+  `progressive-short-calls-20261020/`, `progressive-active-groups-20261020/`,
+  `progressive-active-retake-20261020/` and `progressive-active-gate-20261020/`
+  under `.agents-workspace/tmp/`; Oct21 EN frames add
+  `progressive-active-en-20261021/`, `progressive-active-en-retake-20261021/`
+  and `progressive-active-en-single8-20261021/`. JOURNAL2026-10-20/21 carry the construction,
+  ranges, source frames, full-word cursor controls and held measurements.
+
+- [ ] **exact-prefilter-gather-and-crossover-study** ( 2026-09-19,
+  deferred research recovered 2026-10-14 ): The parity-fold/prefix study
+  measured candidate fractions, not end-to-end Gather wall time. No later
+  journal result times that remaining comparison. If resumed, use a scratch
+  retained-cursor executor, a valid Hamming lower bound and complete scalar
+  top-k equality, and include sketch maintenance, FWD reads and allocation
+  at matched thresholds; do not promote the 0.71% versus 9.33% admission
+  fractions into a speed ratio. The associated MIH crossover remains an
+  extrapolation until a stated unfiltered workload and a real corpus of at
+  least ten million vectors justify measuring it. Neither is a release
+  prerequisite or a selected production format. Sources: JOURNAL
+  2026-09-19 "the view-module thread" and its archived sublinear survey.
+
+- [ ] **matched-single-worker-sql-repeat** ( 2026-10-08,
+  recovered 2026-10-14 ): Frame 3's batch suite has opposite-order
+  repetitions, but its single-worker SQL comparison ran once. No later
+  qualified SQL repetition is recorded. Repeat the same harness-prepared
+  corpora/query subset, score/recall metrics and one-worker client-call
+  surface with reversed engine order and per-core CPU/disk edge gates.
+  Preserve code/source pins and distinguish current-source measurements
+  from the historical frame; do not compare SQL single calls with haiiie's
+  fused-batch throughput. Source: JOURNAL 2026-10-08 "Frame-3 matched batch
+  and SQL-engine remeasure"; raw frame in
+  `.agents-workspace/tmp/batch-bench-641/frame3/REPORT.md`.
+
 - [ ] **adopt-upstream-channel-client-before-release** ( 2026-10-08 ):
   Replace only haiiie-peer's low-level socket, handshake, frame, arena and
   fault machinery with `yesno_plugin::client`; keep `PeerStore`, its
@@ -29,6 +433,69 @@ Active backlog only. Once an item is addressed, move its work summary into
   PostgreSQL, MySQL and Search gate verdicts for the included yesno-core/Flight
   changes. The previously reported short-batch and arena-offset nits are
   already fixed.
+
+- [ ] **peer-socket-additive-container-client** ( 2026-10-14, upstream seam ):
+  The protocol already provides atomic union-only ChunkPut, but the shared
+  upstream Client has no chunk-write method. PeerStore therefore still uses
+  point socket writes or negotiated packed Flight writes. Additive fresh
+  FWD/LIVE/ATTR containers could share one ChunkPut commit once that public
+  client seam and real-server tests exist; clears/removes/replacements retain
+  one ordered fallback batch. The structural cap is 64 containers, so never
+  split one SetStore write into multiple frames. A 1,024-row D=384 Scaled12
+  tile already exceeds that cap before LIVE/ATTR; use a smaller bounded tile
+  at ingest or fall back before sending any part. Preserve leader/follower,
+  old/new-snapshot atomic visibility and lost-reply non-replay semantics.
+  A prescription remains held until a working scratch caller and an equal-
+  commit point/packed/Flight benchmark establish the benefit; do not restore
+  a duplicate production low-level client to bypass the missing method.
+  Source audit: `.agents-workspace/tmp/todo-pin-audit-20261014/REPORT.md`.
+  A scratch consumer now exercises the existing frame against a separate
+  clean-44d44ee yesnod in arena and inline modes. A real fresh Scaled8 writer
+  batch ( 128 rows, D=17 ) has 8,867 point operations and three container
+  records; complete sets, old/new snapshot visibility, overlapping union,
+  malformed-later-record refusal, checkpoint/reopen and filtered/unfiltered
+  integer rankings pass. Encoded request bytes are 221,691 versus 8,373;
+  this is a wire-size comparison, not measured ingestion speed. The daemon
+  was a debug build and host preflight failed, so equal-unit point/packed/
+  Flight latency remains open. The shared public client method is still absent.
+  Source review and socket checks also find malformed Array codec errors
+  reported as Internal while reversed Run pairs report InvalidArgument;
+  normalize caller-input faults when adding the seam. Production chunk-write/
+  fallback integration is still required. Artifacts:
+  `.agents-workspace/tmp/chunkput-consumer-20261014/RESULTS.json`;
+  JOURNAL 2026-10-14 "Fresh residual ChunkPut consumer works through real sockets".
+  A separate scratch planner now validates whole-batch fallback for actual
+  Writer overwrites, deletes, re-adds, repeated IDs and attribute changes;
+  clear/set overlap, DeleteKey ordering and a 65-container batch use one Apply.
+  If that fallback exceeds the advertised point cap, it sends nothing. Reopened
+  complete filtered/unfiltered results remain exact. An inline reply suppressor
+  also tests the existing production PeerStore Apply guard against real yesnod:
+  after an observed commit and intervening writer change, no reconnect/replay
+  occurs and later writes are refused as indeterminate. This proves the current
+  Apply policy, not the absent ChunkPut client method's behavior. Construction:
+  `.agents-workspace/tmp/chunkput-fallback-20261014/SOURCE_STATE.json`;
+  JOURNAL 2026-10-14 "Whole-batch fallback and a real lost-reply control".
+  A two-shard separate-process leader/follower control now passes in both
+  arena and inline modes: ChunkPut and Apply return WrongRole on the follower,
+  refused keys stay absent on both nodes, live catch-up preserves a held old
+  snapshot, and production PeerStore rankings plus reopened rankings match
+  independent integer oracles. This uses the existing raw frame in scratch;
+  it does not supply the public client method or prove rebootstrap/TLS/operator
+  behavior. Construction:
+  `.agents-workspace/tmp/chunkput-replica-20261014/SOURCE_STATE.json`;
+  JOURNAL 2026-10-14 "Container commits replicate and followers refuse them".
+  A separate forced-WAL-gap control now checks actual rebootstrap in both
+  transports. Two independent production PeerStore connections retain a
+  snapshot and a lane cursor while the follower is paused, the leader writes
+  beyond a 64 KiB per-shard hard WAL cap and checkpoints, then the follower
+  resumes. Both shards rebootstrap, generation advances 2 to 4, and remote
+  reads on each old connection return SnapshotExpired at version 15. Fresh
+  version-16 reads, all 12,000 auxiliary records and 128 complete served/reopened
+  ranking checks are exact. This establishes the existing read adapter's
+  cutover behavior; it is a scratch correctness control, not a maintained E2E
+  scenario or qualification of the absent ChunkPut client method. Construction:
+  `.agents-workspace/tmp/chunkput-cutover-20261014/SOURCE_STATE.json`;
+  JOURNAL 2026-10-14 "Held peer readers expire across real follower rebootstrap".
 
 - [ ] **served-scaled-topk-offload** ( 2026-10-07, upstream prototype measured ):
   yesno's one-process persisted Scaled12 terminal matched the complete ordered
@@ -82,23 +549,160 @@ Active backlog only. Once an item is addressed, move its work summary into
   block and retaining the scalar oracle. All 799 full top-100 results match
   the original/fallback/NEON arms on reopened 262,144-row and 1,002,235-row
   D=384 MIRACL EN e5 fixtures, and its clean-pin 229-test gate passed.
-  Its 54 timing attempts all failed the quiet-host pre-edge gate, so neither
-  its production gain nor its fallback cost is qualified yet ( JOURNAL
-  2026-10-13 ). Subsequent broad- and fixed-core retakes yielded no complete
-  qualified pair. An explicitly exploratory one-worker CPU-16 A/B on the
-  same million-row D=384 fixture ( warm batch sixteen, k=100 ) measured
-  2.21-2.25x original/NEON and fallback within 1%; all twelve cells failed
-  their host gates, so neither figure closes qualification. A later quiet-host
-  CPU-16 pair qualified the current forced-scalar/NEON comparison at
-  59.155 / 23.189 ms/query ( 2.551x, one worker, same warm million-row D=384
-  batch-sixteen k=100 frame ); the original-scorer cell failed its end gate.
-  Twelve direct original/NEON retake pairs all failed their pre-edge gate.
-  The item remains open for the original-baseline/fallback check, qualified
-  reverse-order and multi-worker Scaled12 repeats, and a qualified
-  Scaled8 eight-worker retake, and the served terminal.
-  Python's one-worker Scaled8 batches still use the
-  per-query scorer; measure that caller's per-query/batch pair before enabling
-  the fused path there and run the Python conformance gate.
+  A later quiet-host CPU-16 retake qualified the original/fallback/NEON
+  comparison in opposite orders on the same million-row D=384 fixture
+  ( warm Rust batch sixteen, k=100, one worker ): original 60.465-60.667,
+  NEON 25.918-25.953 ms/query, 2.33-2.34x faster; the forced-scalar
+  fallback stayed within 0.7% of the original. All timed complete hit arrays
+  matched. Earlier noisy and partial comparisons remain separately framed
+  in JOURNAL 2026-10-13, rather than contributing to this qualified range.
+  A two-worker retake on CPUs 15/16 also qualified opposite-order triples:
+  original 30.333-31.969, NEON 13.402-13.587 ms/query, 2.26-2.35x.
+  The 2026-10-14 eight-worker retake on the eight fast cores qualified both
+  opposite-order triples: original 7.744-7.834, fallback 7.755-7.800,
+  NEON 3.330-3.393 ms/query, 2.28-2.35x. This closes the embedded Scaled12
+  original/fallback/SIMD checks at one, two and eight workers in this frame;
+  it does not measure Python or served queries.
+  The item remains open for a qualified Scaled8 eight-worker retake and the
+  served terminal.
+  The bounded 2026-10-14 Scaled8 retake preserved all 799 complete ordered
+  top-100 results across original/fallback/dotprod, but all eighteen prospective
+  timing cells failed their start-edge host gates. No timing comparison ran.
+  Python's default one-worker full tiles now select the fused scorer when
+  AArch64 has Scaled8 dotprod or Scaled12 NEON support. Earlier caller timing
+  attempts failed host gates. The later private-copy 2026-10-14 retake qualifies
+  both arm orders at batch sixteen, default one worker, on 1,002,235 MIRACL EN
+  e5 rows, D=384, k=100: Scaled8 134.299-135.175 -> 7.498-7.506 ms/query
+  ( 17.89-18.03x ); Scaled12 161.469-168.986 -> 22.666-22.705 ( 7.11-7.46x ).
+  These public-call gains include batching and SIMD together, not a kernel-only
+  attribution or a single-query/served/FAISS claim. All 32 queries per codec
+  and every timed complete top-100 score/ID array match. Batch seventeen also
+  qualifies both orders for Scaled12 ( 166.909-168.455 -> 42.370-42.610,
+  3.92-3.98x ); Scaled8 has only one qualified pair in that shape and no
+  opposite-order verdict. The padded second tile was expensive. Scaled12 now
+  selects only active NEON groups rounded upward to four queries, retaining
+  the full-width scalar oracle and the same stored-code ranking. All tail
+  lengths pass reopened equivalence at one/eight workers; an independent
+  extreme-weight/sentinel property and round-down sabotage cover the unsafe
+  lane bounds. The clean-44d44ee full 231-test gate and unchanged allocation
+  budgets pass. The later same-source default-one-worker caller retake now
+  qualifies opposite-order pairs on the million-row D384 EN e5 fixture: batch21
+  34.419-34.812 -> 30.270-30.619 ms/query ( 1.124-1.150x ); batch25
+  28.961-29.039 -> 26.797-27.069 ( 1.073-1.081x ). Complete scores/IDs match.
+  Full-width controls are slightly slower: batch16 about 0.9%, batch32
+  0.9-2.5%, batch29 1.6-2.5% by paired medians. Batch17 has only one qualified
+  order. A once-per-tile NeonFull/NeonTail selector is exact in scratch, but
+  its three-arm full-tile comparison fails to qualify; it is not promoted.
+  A second bounded private-copy window also fails all eighteen start gates,
+  so no timed comparison runs. Static inspection of the real native symbols
+  finds identical full-width arithmetic instruction bytes and identical six
+  loaded vector constants in original/active/prepared-selector arms; only
+  their constant addresses and cold diagnostics differ. The small full-width
+  cost is not explained by additional arithmetic in that helper. Caller and
+  code/data-placement effects remain unattributed. Construction:
+  `.agents-workspace/tmp/scaled12-selector-retake-20261014/NORMAL_PATH_COMPARISON.json`.
+  A later read-only caller check finds the original block visitor inlined into
+  the FWD callback, while both newer selectors emit a separate visit_rows.
+  Forcing that method inline alone merely outlines ScaledRows::visit instead.
+  A two-attribute scratch variant removes both boundaries, passes eighteen
+  scratch-workspace tests and unchanged allocation guards, and matches complete
+  top-100 score/ID arrays for 32 queries per codec on private million-row
+  Scaled8/12 fixtures. Because the shared row helper affects both widths,
+  qualify both Scaled8 and Scaled12 controls before considering promotion.
+  No latency comparison runs: the actual-core/host preflights fail. This is
+  a code-generation hypothesis, not an attributed or resolved slowdown.
+  Artifacts: `.agents-workspace/tmp/scaled12-selector-structure-20261014/`;
+  `.agents-workspace/tmp/scaled12-inline-retake-20261014/`.
+  A scoped Callgrind follow-up counts all expected NEON rows and matches saved
+  native ordered scores/IDs in42 opposite-order cells on2,048/8,192 real EN e5
+  rows. Native-library self Ir at8,192 rows shows visitor inlining removes only
+  about0.23% of current work. A larger scratch-only change explicitly enumerates
+  the sixteen coordinates packed into three u64 words:18 tests, unchanged
+  allocation budgets, fmt and Clippy pass;42 counted calls plus32 queries on the
+  million-row fixture remain exact. Relative to current active-lane code, it
+  reduces native-library guest instructions30.63-30.64% at batches16/32 and
+  23.81-35.67% across tails17/21/25/29. These are simulated instructions, not
+  latency. All four kernels together grow1,300 code bytes; no stack access
+  appears inside their main coordinate-group loops. Those initial host/core
+  preflights failed; subsequent qualified caller results below now justify
+  promoting the enumerated group while keeping unmeasured worker/tail arms open.
+  Artifacts: `.agents-workspace/tmp/scaled12-callgrind-20261014/`;
+  `.agents-workspace/tmp/scaled12-unroll-20261014/`;
+  `.agents-workspace/tmp/scaled12-unroll-counts-20261014/`;
+  `.agents-workspace/tmp/scaled12-unroll-caller-20261014/`.
+  The next bounded caller attempt fails all twelve batch16 start gates;
+  no timings run. A separate derived-width Callgrind control ( 256 rows,
+  batch16, twelve widths1..5461, newly fit private models ) matches all72
+  complete top-100 reference arrays. Native-library self Ir is lower in both
+  orders at every width, including below sixteen; D384 drops22.66% in this
+  smaller frame. Short-dimension call-graph transition counts do not establish
+  row coverage and are explicitly excluded from attribution. Neither this
+  simulated result nor those failed quiet gates alone justified promotion.
+  Artifacts: `.agents-workspace/tmp/scaled12-unroll-dimensions-20261014/`.
+  The production NEON group now explicitly enumerates its sixteen packed
+  coordinates. A later qualified public Python retake ( million-row EN e5,
+  D384, k100, three calls/cell, two opposite complete arm orders ) measures
+  batch16/32 at one worker: current22.817-22.939 -> unrolled18.974-19.171
+  ms/query,1.192-1.203x by paired medians; two workers11.681-11.726 ->
+  9.746-9.825,1.194-1.201x. One-worker batch17/29 also qualify both orders,
+  with all complete score/ID arrays identical. The independent dot oracle
+  catches duplicating coordinate14 for15 at D16; all18 candidate tests and
+  unchanged allocation budgets pass. Full root and clean44d44ee integration
+  gates are recorded in JOURNAL; the existing root upstream pin mismatch
+  remains separate. Eight-worker performance is still open: all12 start gates
+  fail, no timings run. One-worker tails21/25 and two-worker tail17 have only
+  a single qualified order. Retake these cells; do not describe all widths or
+  workers as universally faster. The tested full-width penalty is superseded
+  and one-worker batch17 now has reverse-order evidence. Artifacts:
+  `.agents-workspace/tmp/scaled12-unroll-workers-20261014/`;
+  `.agents-workspace/tmp/scaled12-unroll-sabotage-20261014/`.
+  Earlier active-group construction:
+  `.agents-workspace/tmp/scaled12-tail-qualified-20261014/TABLE.json`;
+  `.agents-workspace/tmp/scaled12-tail-dispatch-20261014/SOURCE_STATE.json`;
+  JOURNAL 2026-10-14 "Scaled12 tail gains qualify with a small full-width cost".
+  Initial prototype and promoted attempts remain separately excluded. Source:
+  `.agents-workspace/tmp/scaled12-tail-20261014/PROMOTION.json`;
+  JOURNAL 2026-10-14 "Scaled12 skips unused query groups in partial tiles".
+  A scratch short-batch one-worker SIMD dispatch study now qualifies real
+  Python caller gains at D384, k100, the same EN e5 model and prefix corpora:
+  batch4 at1M,2.785-2.821x; batch8 at1M,5.233-5.298x and8,192,3.171-3.220x.
+  Single-query fusion is1.816-1.834x slower at8,192 and1.412-1.625x slower at256.
+  All96 correctness-only arrays for lengths1..16 across three corpus sizes
+  match, and18 scratch tests/budgets/lint/fmt pass. A follow-up small-dimension
+  control finds batch8 at D17/N64 slower by1.8-7.3%, so no universal min8 rule.
+  Production now also fuses one-worker NEON Scaled12 batches8..15 only with
+  at least384 dimensions and8,192 live rows. The guarded real Python A/B
+  qualifies both orders for all7 shapes: batch8 gains5.263-5.340x at1M and
+  3.189-3.212x at8,192; small/narrow fallbacks and full16 controls remain
+  separately recorded. All224 complete arrays across7 reopened fixtures and
+  lengths1..16 match. The freshly rebuilt private Python frontend passes all
+  31 tests, including independent integer-score checks before/after a reopened
+  8,193-to8,191 live-row deletion. Full11-step clean44d integration gate passes
+  with231 Rust tests; root reaches all steps and fails only its existing
+  sibling33e9670/public9ed609f mismatch. Constants carry measured conservative scope
+  bounds; single-query, filtered, scalar-only and existing multiworker policies
+  stay unchanged. Batch2/4 crossover outside the stated1M batch4 result remains
+  open. Artifacts: `.agents-workspace/tmp/scaled12-guarded8-20261015/` and
+  `.agents-workspace/tmp/scaled12-min8-controls-20261015/`.
+  A fresh HNSW comparison must match floating-neighbor recall, worker budget
+  and batch size. The prior frame3 eight-worker/batch16 report has HNSW
+  ef512 at0.43-0.52 ms/query versus then-Scaled12 at7.87-8.51, with r@10
+  0.988-0.998 versus0.996-0.999 across4 MIRACL corpora. It predates these
+  improvements; do not project current kernel/dispatch gains onto that frame. The latest two eight-worker full16 frames each lack
+  opposite-order qualification, even on alternate fast cores; no repeated
+  eight-worker speedup is established. No worker-cap or storage-layout change.
+  Artifacts: `.agents-workspace/tmp/scaled12-short-batch-20261014/`;
+  `.agents-workspace/tmp/scaled12-unroll-altcores-20261014/`.
+  Two private-copy Rust eight-worker windows preserve all 799 complete ordered
+  top-100 results across original/fallback/dotprod. Of 24 prospective cells,
+  twelve run and nine pass both edges, but only one complete triple qualifies
+  and its reverse does not. Scaled8 eight-worker qualification remains open;
+  no excluded cells or partial attempts are combined into a speedup verdict.
+  Original fixture metadata and model/query/source/binary hashes remain
+  unchanged; only private-copy LOCK epochs and EpochFence WAL records advance.
+  Construction and exclusions:
+  `.agents-workspace/tmp/scaled-quiet-retake-20261014/SUMMARY.json`;
+  JOURNAL 2026-10-14 "Default Python full tiles qualify on private fixtures".
   On one 1,002,235-row Scaled12 fixture, eight workers, k=100 and tile16,
   a per-core-gated interleaved prototype measured 7.81-8.36 ms/query for
   the i64 scalar scan versus 3.37-3.41 for `i32` weights plus NEON widening
@@ -120,6 +724,411 @@ Active backlog only. Once an item is addressed, move its work summary into
   MAC/cycle ablation and its cost attribution were discarded; prioritize the
   measured instruction path. Do not narrow the peer wire format merely for
   bandwidth.
+
+- [ ] **scaled12-progressive-refinement** ( 2026-10-15, exact algorithmic study ):
+  The high8 bits of each existing Scaled12 coordinate give deterministic
+  integer-dot upper bounds; an O(k) exact-score heap refines only rows with
+  U>=current kth score. Preserve equality for external-ID ties and floor
+  division for negative coordinates. These are the SAME12-bit codes/weights,
+  not an independently fitted Scaled8 replacement. No ANN omission is needed.
+  In the scratch full1,002,235-row harness-prepared EN/e5 D384, first32-query
+  study, high8 one-pass refinement makes median2,256 fine-score calls for
+  top100 ( 0.22510%, range0.19207-0.31849% ) and295.5 for top10. All512
+  global/streaming complete ordered top-k checks match exhaustive production
+  Scaled12; signed/tie sabotages fail, good2/2 tests/fmt/Clippy pass. Candidate
+  counts are not latency or I/O savings; the diagnostic precomputes truth
+  and bounds, while the streaming decision uses no future/oracle score.
+  The private persisted high8+low4 versus current packed12 prototype is now
+  built/checkpointed/reopened at1M. Both bands/control/LIVE/ATTR share atomic
+  tile commits and one snapshot. All512 nontrivial full top100 comparisons
+  across32 queries, batch1/8/16, one/eight workers and All/1-in8 filters match.
+  Scalar/SIMD and reopened old/deleted/new snapshot mutation witnesses pass;
+  two fault copies fail. Scratch fmt/Clippy/2 tests pass, no production change.
+  Batch1/worker1 requests5.92% of low chunks ( 68.64% of unpruned-split total
+  FWD wordimages ); batch16/eight workers requests92.48% of low chunks.
+  Local worker heaps weaken cutoffs: fine calls average2,326/query at one
+  worker versus13,595 at eight. The private monotone shared certified cutoff
+  arm is now implemented: publish only after a worker has k exact distinct hits
+  on the same snapshot; preserve U==floor ties and final merging. At eight
+  workers batch1, fine calls drop to5,032-5,501/query over three scheduler
+  repetitions, but total requested FWD wordimages fall only5.24-5.41% versus
+  local pruning. Batch16 still requests84.98-87.98% of low chunks and saves
+  only1.54-2.56% total FWD wordimages. All1,024 full top100 comparisons match
+  exhaustive production; scratch4/4 tests, fmt/Clippy and two calibrated fault
+  witnesses pass. Single-worker counts unchanged. No new timing: all eight
+  actual-core quiet preflights fail. Artifacts under
+  `.agents-workspace/tmp/scaled12-shared-20261015/`; JOURNAL2026-10-15
+  "Shared certified Scaled12 cutoffs save fine work, but batch traffic stays
+  high". The private merged-global certificate is now implemented and exact:
+  O(k) distinct-ID global heaps combine partial workers and publish a floor
+  after each refined group, with no I/O under the per-query lock. All1,536
+  full top100 comparisons and5 private tests pass. In its OWN32-query frame,
+  batch16/eight-worker mean fine calls fall from8,816-11,940 to2,531-2,571;
+  LOW-chunk requests from87.50-90.11% to42.80-42.88%, total requested FWD
+  wordimages down15.52-16.31%. Three scheduler passes retained for both arms.
+  A dedicated existing-allocator guard counts ZERO global-submit allocations
+  after setup across queries1/16, workers1/8 and groups8/96; a per-group Vec
+  fault fails8 against0. This is not a whole-search allocation guarantee.
+  Timing is still provisional: only one complete reverse-order group at batch1
+  gives13.765ms merged versus14.124 shared and27.628 packed12; batch16 has
+  none, and no opposite-order case qualifies across36 prospective cells.
+  Four separately framed idle-fast-core selection preflights also fail.
+  Artifacts: `.agents-workspace/tmp/scaled12-global-20261015/`; JOURNAL2026-10-15
+  "A merged global Scaled12 certificate restores strong batch pruning".
+  A private exact coordinate-prefix Cauchy-Schwarz bound is now checked:
+  integer squared comparison, tie retention and checked-overflow fallback;
+  reused coarse SIMD segments and row suffix norms on stack. All632 complete
+  top100 checks and7 tests pass; two calibrated fault packages fail. At
+  batch16/eight-worker All ( same first32 queries ), early64 saves17.21-17.22%
+  of score-coordinate products but adds6.25% norm-coordinate squares and
+  about4.85 checks/query-row; early128 saves only5.06-5.09%. These are different
+  operation counts, NOT latency or physical I/O. One-worker candidate/FWD
+  counts stay identical; all HIGH bytes are read for norms. Singles get no
+  norm amortization. Eight timing preflights all fail on disk, so no timing
+  launches. No prefix mode promoted. See JOURNAL2026-10-15 "Exact prefix-norm
+  bounds stop too late to establish a coarse-scan win" and
+  `.agents-workspace/tmp/scaled12-prefix-bound-20261015/`.
+  Global integer centering and exact one-axis projection have now been tested
+  in TWO separate private crates. Both pass10 tests and784 full top100 checks.
+  The fitted center removes69.57% of aggregate high-code residual energy, but
+  translated64 saves only5.69% score-coordinate products versus ordinary17.24%.
+  Proper orthogonal projection restores17.41%, only0.17 percentage points more,
+  while adding a full row-axis dot pass. In all seven projected128 passes,
+  checkpoint counts prove ZERO exits before256 coordinates, including none at
+  the metadata-only initial test. No timing attempted; no speed/format claim.
+  Artifacts under `.agents-workspace/tmp/scaled12-centered-bound-20261015/` and
+  `.agents-workspace/tmp/scaled12-projected-bound-20261015/` in `.agents-workspace/tmp/`;
+  JOURNAL2026-10-15 "Global integer centering and one-axis projection do not
+  improve Scaled12 pruning enough". Stop prioritizing this global per-row
+  geometry. Fresh region/cluster feasibility is now negative: six shapes,
+  including balanced1024 and physical21, two conservative bounds/intersection,
+  three filters and k10/100 retain EVERY HIGH prefix even with an oracle cutoff.
+  Do not build these region metadata planes. A bounded coarse-frontier path is
+  now a working private held-lane prototype: keep M+1 coarse hits, seed k exact
+  hits, grouped fine passes, STRICT discarded-upper certificate or ordinary
+  exact fallback. Budget8k takes no fallback in the192-cell query/filter/k pilot;
+  smaller budgets DO fall back. Do not turn this sample into a universal cap.
+  All416 complete ordered top100 checks and7 private Rust tests pass; missing
+  fallback and discarded-equality faults fail on returned IDs. At batch16 All,
+  counted fine scores fall to9,816 from80,995-82,280 in the previous merged
+  runs over SAME32 queries; LOW requests to9,147 from20,425-20,463 with SAME
+  95,452 HIGH requests. Counts are not latency or filesystem bytes. Parallel
+  fine phases are now implemented in a separate private prototype: whole-prefix
+  ownership, local k-heaps and deterministic merging; actual eight workers in
+  both batch16 fine phases. All416 full top100 checks and8 private tests pass;
+  HIGH/LOW/fine counts equal serial. Complementary whole-search and fine-kernel
+  allocation-growth guards pass against matched native reads, preserving the
+  existing24 slack. HIGH/LOW per-prefix faults fail86/90 after exact hits pass;
+  the LOW fault passes the whole-search guard alone, so retain both. This does
+  not prove constant total allocations/bytes or whole-fallback allocation cost.
+  One reverse-order eight-worker group is slower than merged ( medians14.729
+  vs13.623 ms/query; packed28.767 ), still PROVISIONAL: neither batch1 nor16
+  has both complete opposite arm orders; batch16 has no complete group. No
+  frontier speedup established. The one-worker preflight also fails. Next
+  quiet four-arm retake ( packed12, merged, heap frontier, buffered frontier )
+  in both complete orders and forced fallback. CPU profiling now attributes
+  93.8-97.4% of process CPU to coarse scanning on the SAME32-query D384 frame;
+  fine sorting/merging are small. Heap-removal sensitivity saves20% coarse CPU
+  at batch16. An EXACT bounded2B partition buffer retains top-(M+1), keeps
+  strict discarded certification/fallback, and lowers coarse CPU10.8%/11.6%
+  in opposite orders at batch16; batch1 is inconsistent. These are CONTENDED
+  CPU-time results, NOT latency or an HNSW win. All992 full top100 checks and
+  10 private Rust tests pass; unchanged24-call whole/fine allocation guards
+  pass16 growth cells. Per-HIGH/LOW allocation faults fail88/88 after exact
+  hits, and a dropped-ID-tie fault fails the selector oracle. Both timing
+  preflights fail, launching NO timings. Keep buffered selection private,
+  preserve merged/serial controls and broaden corpora before promotion.
+  Construction: JOURNAL2026-10-16 "Coarse scanning dominates frontier CPU;
+  exact buffered selection reduces its batch cost";
+  `.agents-workspace/tmp/scaled12-frontier-buffered-20261016/` and
+  `.agents-workspace/tmp/scaled12-frontier-cpu-20261016/`.
+  The widened query sweep now passes5,214 complete top100 comparisons with
+  ALL799 available queries and three filters; normal8k takes no fallback in
+  2,397 query/filter combinations. Forced small-budget controls do fall back.
+  A64-query budget sweep is negative for shrinking:4k falls back11/5/11 times
+  for All/Term/Not, doubling All/Not HIGH requests. Private active-query retry
+  skips coarse dots for already-certified queries, preserving all hits/read
+  counts in1,152 comparisons and11 Rust tests;4k All retry dots64.1M ->11.0M.
+  This is work, NOT latency; optimized4k still does more total dots than8k.
+  Keep8k as the study setting, not a universal cap. Fresh latency retake has
+  32 prospective cells,4 timed,2 individually qualified, NO complete group.
+  Matched CPU follow-up now confirms active4k saves32% All CPU versus full
+  4k retry, but still costs23% MORE than8k; preserve8k. This is CPU attribution
+  on a contended host, not latency. A fresh independently fitted Japanese/ruri
+  1,001,508-row store now passes5,580 full top100 comparisons over ALL860
+  queries, three filters and controls; normal8k needs no fallback in2,580
+  query/filter combinations, forced controls do retry. Its arithmetic/selector
+  kernels match the EN prototype. Fresh Japanese timing preflights fail,
+  launching no timings. Next keep active retry, qualify both complete timing
+  orders at8k and measure standalone format/update/cold/served behavior before
+  promotion. New construction: JOURNAL2026-10-16 "Active retry saves CPU but
+  not enough to lower the budget; independent Japanese/ruri exactness passes";
+  `.agents-workspace/tmp/scaled12-retry-cpu-20261016/` and
+  `.agents-workspace/tmp/scaled12-frontier-ja-ruri-20261016/`.
+  New JA retake has ONE complete batch16 forward group ( buffered2.709 vs
+  merged2.319, packed3.645 ms/query ), no reverse/batch1 group: PROVISIONAL,
+  no qualified comparison. A private cooperative coarse frontier now shares
+  top-(M+1) across disjoint workers with bounded delta buffers and strict
+  tie-safe atomic score floors. All1,536 real-store full top100 checks and12
+  Rust tests pass over an initial96-vector two-dataset pilot. The subsequent
+  FULL799 EN/860 JA query sweep now passes20,468 complete ordered top100 checks,
+  including three filters, capacities64/256/1024, actual partial batches,
+  one-worker/single-query and forced-retry controls. Normal M=8*k takes zero
+  fallback in4,977 distinct query/filter cases; all96 forced-small cases fall
+  back correctly in every arm. No new production source/format/pin change.
+  Unchanged24-call allocation slack passes
+  at capacity64; per-HIGH allocation and late-small-ID equality faults fail.
+  CPU sweep adds2,688 checks: steady comparisons suggest only1.5-5.1% lower
+  CPU; EN forward has a large order effect, not a replicated34% improvement.
+  Fresh opposite-order elapsed retake has64 prospective cells:63 fail the
+  start gate, one times but fails the end; ZERO qualified cells/groups. No
+  cooperative elapsed verdict. Full-query exactness gap is closed. A separate
+  fresh64-cell retry also fails ALL start gates, launching no timings.
+  Standalone packed-only/split-only copies now preserve ALL2,003,743 live rows
+  after reopen and pass2,304 ordered top100 checks on64 distinct queries.
+  Split allocated space is within16KiB EN/24KiB JA of packed ( about590B/doc ),
+  without a duplicate packed FWD. Model/layout guards and a129-row mutation,
+  repeated-ID, old-snapshot and checkpoint/reopen test pass; omitted LOW clearing
+  fails actual returned scores/ranks. Private13-test gate passes. Construction:
+  JOURNAL2026-10-16 "Standalone split stores preserve every row at near-identical
+  allocated space"; `.agents-workspace/tmp/scaled12-standalone-layout-20261016/`
+  and `.agents-workspace/tmp/scaled12-cooperative-retake3-20261016/`.
+  This is a private copy-built format, not production integration or encode/build
+  performance. A separate synthetic WAL-only recovery frame now passes18
+  process cases (17 SIGKILL/one clean exit ), checkpoint sequence0 throughout.
+  Six kills after observed0.9-17.5MB WAL growth recover exact old states; ACKed
+  phases1/8 survive. All648 scalar/packed and7,776 split/packed ordered top-k
+  checks plus complete code/LIVE/filter bit checks match. A faulty LOW writer
+  is ACKed/killed, then the HEALTHY verifier fails after replay. Private14-test
+  gate passes. This is132/2,179-row synthetic process-crash coverage, NOT power
+  loss, replication/PITR or full-size churn. Construction: JOURNAL2026-10-16
+  "Split-layout WAL recovery survives acknowledged and interrupted cross-shard
+  writes"; `.agents-workspace/tmp/scaled12-split-recovery-20261016/`.
+  Actual vector-to-store construction now also passes: refit both50,000-row
+  models exactly, stream/encode ALL2,003,743 documents in bounded2,688-row tiles,
+  reopen and match143,190 FWD/LIVE/ATTR prefixes against independent old stores,
+  then pass2,304 full top100 checks on64 query vectors. Maximum tile operations
+  are196 in each layout; no document floats persist. This closes construction
+  CORRECTNESS, not performance: paired writes share encoding and have no quiet
+  gates. A shared row-reversal fault passes both-layout checks but the independent
+  persisted-input oracle fails; retain it. Private14-test gate passes. Fresh
+  retake has22 timed/15 individually qualified cells out64, ONE EN batch16 forward
+  group, no complete reverse/JA group. PROVISIONAL medians: packed2.829,
+  merged1.772, buffered1.976, cooperative1.849 ms/query; no adoption verdict.
+  Construction: JOURNAL2026-10-16 "Streaming vector ingest reproduces both full
+  fixtures; shared permutation needs an input oracle";
+  `.agents-workspace/tmp/scaled12-stream-ingest-20261016/` and
+  `.agents-workspace/tmp/scaled12-cooperative-retake4-20261016/`.
+  Full-size churn now passes on BOTH fresh1M-row pairs: per corpus131,040
+  nonidentical overwrites,65,520 deletes,16,380 re-adds,42 repeated IDs in one
+  batch. Six current/held/reopened views preserve all codes, dead-plane clearing
+  and filters;6,912 complete ordered top100 checks match (32 distinct queries ).
+  Bulk LOW set-image OR sabotage fails after reopen; private14-test gate passes.
+  A narrowed batch16 three-arm timing retry fails both initial quiet selection
+  gates and launches zero timings. Construction: JOURNAL2026-10-16 "Full-size
+  split-layout churn preserves old snapshots and reopened ranks";
+  `.agents-workspace/tmp/scaled12-large-churn-20261016/` and
+  `.agents-workspace/tmp/scaled12-cooperative-focus-20261016/`.
+  New ONE-worker batch16 frame qualifies all12 cells in BOTH complete arm
+  orders/corpus (fixed CPU7, first32 queries each ): packed19.16-19.27,
+  merged11.94-17.01, cooperative13.11-15.91 ms/query;1,536 full checks match.
+  Both split arms beat packed in every group, but cooperative/merged winners
+  flip with order on BOTH corpora. No cooperative adoption verdict; do not
+  pool with the still-unqualified EIGHT-worker frame. Separate served pilot
+  passes192 ordered top100 comparisons (only FOUR distinct query vectors )
+  across both1M corpora, arena/inline, batches1/2, workers1/8, three filters.
+  Traffic exposes whole-key cursor replay:8-worker HIGH walks populate4.5x
+  the1-worker payload despite identical requested prefixes. Fine seed/refine
+  also walk intervening LOW prefixes; bounded opens alone will not fix gaps.
+  An existing-API mask A/B passes256 whole-mask checks and reduces full LIVE/
+  ATTR reads from306 requests/~10MB responses to3/~128KB boundary bytes.
+  These are traffic reductions, not served speed ratios. Held mask cursors
+  are now integrated privately:196 top100 checks pass, including four REAL
+  30-of-32 occupied-handle fallback controls; normal cells use no ordinal pages.
+  Matched first-query/Tag/one-worker examples cut requests34%, TOTAL boundary
+  response bytes only3.2% because HIGH/LOW dominates. Private16-test gate passes.
+  The same Reader adds ZERO allocation growth over matched raw native lane
+  reads at8->96 mask prefixes; two passes and buffer/returned-hit sabotages pass
+  calibration. Review then catches optional cursors stealing future data slots.
+  Final17-test, same-session-greeting policy permits masks only if ALL workers'
+  data+mask handles fit: eight merged workers use scalar masks at16 slots and
+  native at24; cooperative fits masks at16. Eight additional full top100 checks
+  pass through both transports. This assumes an exclusive query snapshot;
+  shared-session reservations, primary-data fallback and public errors remain
+  integration work. It does not make eight workers fit the default four slots.
+  One-pass LOW is now validated in TWO separate frozen workspaces:10,362
+  full top100 checks for seed/refine versus all-retained one-pass, and5,589
+  for the bounded one-pass frame, each across ALL799 EN/860 JA queries plus
+  filters/controls. Separate-process pilots pass160 and240 comparisons but
+  use only FOUR distinct vectors each. Response boundary bytes fall24.1-25.0%
+  at one worker,8.7-9.1% at eight ( arena includes shared writes; inline does
+  not double-count payload ). One-pass costs2.44-3.86x LOW dots; a local bound
+  removes24-27% EN/41-44% JA but still scores more than seed/refine. Each
+  private17-test gate and both targeted wrong-winner sabotages pass. A fresh
+  four-arm one-core elapsed retake fails both CPU/disk selection gates and
+  launches ZERO timings. No latency/adoption claim. The follow-up bounded
+  LOW cache now COMBINES the properties:10,566 native ordered top100 checks
+  pass over ALL queries/filters/controls; every batch matches seed/refine's
+  LOW dot counts and fallback bits. All240 separate-process comparisons
+  pass ( FOUR distinct vectors ); response traffic equals one-pass, retaining
+  its24.1-25.0%/8.7-9.1% reductions at1/8 coarse workers. Max batch16 raw row
+  payload2,457,600 B plus204,936 B plan, not RSS. Fixed192-row helper probe
+  at8->96 prefixes: raw36->304/cache39->307 allocations, zero excess growth.
+  Main18-test and separate2-test private gates pass; wrong-row and per-prefix
+  allocation faults fail their oracles. Fresh elapsed retake again launches
+  ZERO timings ( CPU preflights fail; disk passes ). The upstream access seam
+  now has a working PRIVATE codec prototype: bounded lane windows and batched
+  ascending target-prefix reads. Its23-test gate and108 ordered top100 checks
+  pass over FOUR distinct vectors;24 whole-key payload/block controls match
+  the earlier REAL inline server cells. At8 workers, windows remove70.0-70.1%
+  of lane payload; targets remove79.4-79.7% total. At1 worker targets remove
+  31.2-32.2%. LOW dot counts/fallback bits stay identical. These are ONE-PROCESS
+  codec byte results, not socket timings or a shipped API. Both first-prefix
+  loss and silently truncated Run sabotages fail the full-word oracle. The
+  batch16 expansion now passes1,152 ordered top100 checks over64 distinct
+  vectors with the SAME codec/kernels/oracles; its eight-worker target payload
+  reduction is76.0-76.3%, not the small-batch79.4-79.7%. A separate fresh elapsed
+  retake again launches ZERO cells ( CPU fails; disk passes ). A new streamed
+  target helper then passes768 top100 checks on those64 vectors, with identical
+  traffic/dots and retained plan-vector capacity102,400->512 B ( plus512 B
+  caller scratch ). Its25-test gate and2-test helper allocation guard pass;
+  zero excess growth and both calibrated faults hold. A separate fallible
+  cached executor then passes30+2 private tests,768 normal top100 checks and
+  three error/retry sabotages. It returns typed store failures and retries
+  only expiry from an EMPTY whole-query state on a fresh snapshot;20 lowering-
+  winner version changes and old-reader drop checks pass. Live-peer cutover,
+  reservation/error integration and frame/client-wide allocations remain
+  uncertified. Next:
+  upstream protocol/version/limits design, real Session/server/official-client
+  wiring with existing allocation budgets, separate-process integration, and
+  qualified full opposite elapsed orders. Public format/errors/retries and
+  concurrent-session integration remain. No change to server defaults or
+  shipping Rust. Latest construction: JOURNAL2026-10-18 "Fallible cached queries
+  restart only on expiry and discard the whole prior version";
+  `.agents-workspace/tmp/scaled12-fallible-query-20261018/`.
+  Earlier construction: JOURNAL2026-10-18 "Stream target batches
+  from retained tasks instead of owning a second prefix plan";
+  `.agents-workspace/tmp/scaled12-prefix-streamed-plan-20261018/`.
+  Earlier construction: JOURNAL2026-10-18 "Batch16 prefix
+  qualification reaches64 vectors; elapsed retake still fails quietness";
+  `.agents-workspace/tmp/scaled12-prefix-batch-qualification-20261018/`.
+  Earlier construction: JOURNAL2026-10-18 "Bounded lane windows
+  and batched prefix reads remove replay in a codec prototype";
+  `.agents-workspace/tmp/scaled12-prefix-wire-20261018/`. Earlier construction:
+  JOURNAL2026-10-18
+  "Retained LOW cache combines one-pass traffic with seed/refine dot counts";
+  `.agents-workspace/tmp/scaled12-low-cache-20261018/`. Earlier construction:
+  JOURNAL2026-10-18 "One LOW walk reduces served bytes, but loses seed/refine's
+  strong arithmetic cutoff"; `.agents-workspace/tmp/scaled12-low-once-20261018/`
+  and `.agents-workspace/tmp/scaled12-low-bound-20261018/`. Earlier construction:
+  JOURNAL2026-10-17 "Held masks remove query paging; optional cursors must not
+  starve data workers"; `.agents-workspace/tmp/scaled12-held-masks-20261017/`
+  and `.agents-workspace/tmp/scaled12-mask-session-20261017/`.
+  The earlier13-test served and1-test isolated mask workspaces also remain.
+  Construction: JOURNAL2026-10-17 "Served split queries pass; whole-key cursors
+  amplify traffic" and "A qualified single-worker split comparison; cooperative
+  does not consistently win"; `.agents-workspace/tmp/scaled12-served-20261017/`,
+  `.agents-workspace/tmp/scaled12-mask-traffic-20261017/` and
+  `.agents-workspace/tmp/scaled12-cooperative-single-20261017/`.
+  Eight-worker quiet elapsed, qualified build cost, cold/full served behavior
+  and production integration remain before promotion.
+  Construction: JOURNAL2026-10-16 "Cooperative frontier passes the full two-corpus
+  query sweep; elapsed retake fails quiet gates";
+  `.agents-workspace/tmp/scaled12-cooperative-full-20261016/`.
+  Prefix/tail-energy feasibility is now NEGATIVE on a16-vector two-corpus
+  pilot: even FINAL coarse-cutoff oracles omit at most15.8% of EN coarse MACs
+  and0% of JA at64/128/192/256/320. Integer global centering lowers EN to4.4%
+  and still0% JA. These are hypothetical arithmetic ceilings, not timing/bytes;
+  no norm metadata was persisted. All864 complete ordered coarse top801 checks
+  match; four tests/crate and equality fault calibration pass. Do NOT add suffix
+  norms/early-exit branches on this evidence. Construction: JOURNAL2026-10-16
+  "Oracle-cutoff prefix-energy bounds save too little coarse arithmetic";
+  `.agents-workspace/tmp/scaled12-prefix-energy-20261016/` and
+  `.agents-workspace/tmp/scaled12-centered-energy-20261016/`.
+  Next qualify complete opposite timing orders; a different bound needs
+  substantial two-corpus pruning first.
+  Do not adopt a capacity or storage format on CPU counts. Earlier construction:
+  JOURNAL2026-10-16 "Cooperative coarse selection is exact and bounded, but
+  CPU savings remain small";
+  `.agents-workspace/tmp/scaled12-frontier-cooperative-20261016/` and
+  `.agents-workspace/tmp/scaled12-ja-retake2-20261016/`.
+  Earlier construction:
+  JOURNAL2026-10-16 "Full-query frontier validation; smaller budgets amplify
+  fallback, active retry removes wasted dots";
+  `.agents-workspace/tmp/scaled12-frontier-querysweep-20261016/`,
+  `.agents-workspace/tmp/scaled12-frontier-budget-20261016/` and
+  `.agents-workspace/tmp/scaled12-frontier-active-retry-20261016/`.
+  Earlier artifacts:
+  `.agents-workspace/tmp/scaled12-frontier-parallel-20261015/`;
+  JOURNAL2026-10-15 "Parallel frontier fine passes preserve exactness;
+  allocations bounded against reads, speed still provisional". Earlier artifacts:
+  `.agents-workspace/tmp/scaled12-region-20261015/`,
+  `.agents-workspace/tmp/scaled12-frontier-20261015/`,
+  `.agents-workspace/tmp/scaled12-frontier-frozen-20261015/` and
+  `.agents-workspace/tmp/scaled12-frontier-store-20261015/`;
+  JOURNAL2026-10-15 "Region bounds reject too little; a bounded coarse frontier
+  reduces exact fine work". Preserve exact hits, extend corpus/query and
+  standalone format/build/update/cold/served frames, avoid N-query
+  materialization and do not change the worker cap.
+  Timing is still PROVISIONAL: one complete quiet three-arm group, reverse
+  order only, gives packed12 168.79-170.81 versus split-pruned30.71-40.37
+  ms/query over three32-query passes ( median ratio5.48x ); split-full226ms
+  is slower than packed12. Of60 prospective cells only9 time and4 qualify;
+  no case has both complete arm orders. Eight fresh quiet preflights also
+  fail, so no retake timings launch. Retake both orders without pooling noisy
+  cells. Add allocation guards, extend queries/corpora, and measure independent
+  whole-index/build/update plus cold/served behavior before format selection.
+  The high8 full scan remains O(N); fine-call reductions are not byte or speed
+  reductions. Details: JOURNAL2026-10-15 "Persisted Scaled12 8+4 refinement is
+  exact; timing remains provisional" and
+  `.agents-workspace/tmp/scaled12-split-20261015/`.
+  Source, proof, rejected4-bit arm and exact frames: JOURNAL2026-10-15
+  "An exact progressive-precision filter removes most Scaled12 refinements";
+  `.agents-workspace/tmp/scaled12-progressive-20261015/`.
+
+  Scaled8 transfer was separately tried2026-10-18 with its OWN production
+  model/codes/weights, HIGH4/LOW4 and HIGH6/LOW2, on full1M EN/e5 and JA/ruri.
+  Both private studies pass1,368 full top100 comparisons over64 distinct
+  queries each; final split-only fallback uses held HIGH+LOW, not packed8.
+  At batch16/k100, HIGH4/LOW4 certifies0/192 at M800/3,200/12,800 and reads
+  1.68-2.00x packed8 after fallback. HIGH6/LOW2 certifies192/192 at M12,800
+  but reads99.7% of packed8; retained-query unions touch nearly all LOW chunks.
+  Do not promote HIGH4/LOW4 or transfer Scaled12's read-saving claim to Scaled8.
+  HIGH6 SIMD/elapsed remains unmeasured; keep the current Scaled8 format.
+  Final private fmt/Clippy/five-test gate and three calibrated faults pass.
+  These are native requested word images, not peer bytes or allocation/timing
+  evidence. Construction: JOURNAL2026-10-18 "Scaled8 progressive bands are
+  exact, but do not reproduce Scaled12's read savings";
+  `.agents-workspace/tmp/scaled8-progressive-bands-20261018/`.
+
+- [ ] **scaled-store-allocation-cost-study** ( 2026-10-14 ):
+  The new reopened real-store allocation probe disproved whole-path constant
+  allocation counts: persisted FWD reads allocate per prefix even for packed
+  Bitmap rows. Matched held-lane controls explain the measured growth at
+  dims17/tile16/k4/workers1/4; the standing guard bounds additional scorer
+  overhead, not those upstream ownership costs. Profile their latency/heap
+  contribution on a clean, compatible full-corpus frame before proposing an
+  upstream borrowed-read or reusable-buffer change. Preserve snapshot/extent
+  lifetime, checksum and actual Array/Run/Bitmap coverage. Do not weaken the
+  existing allocation policy or claim total O(1) allocations from a passing
+  differential guard. Any prescription still needs a working implementation
+  and measured benefit. Construction:
+  `.agents-workspace/tmp/todo-scaled-allocation-20261014/measurement-data.json`.
+  The clean-44d44ee follow-up now attributes full-corpus FWD allocation counts:
+  Scaled8 native and adapter payload walks both allocate 143,178 times over
+  47,726 Bitmap chunks; adapter opening adds five allocations to native
+  planning. Scaled12's 71,589 Bitmap chunks also incur verification-cache
+  miss/promotion bookkeeping, so repeated walks range around 240k allocations.
+  Small Array/Run/Bitmap controls and retained/released ownership ablations
+  isolate a baseline copied integrity/header read, extent-owner Arc and Arrow
+  wrapper Arc; the Run control adds a length read. Complete native/adapter
+  masks match. These are allocation-call counts, not a latency attribution.
+  Measure a safe fixed-size metadata-read improvement before considering
+  ownership API changes; do not retain the entire FWD key or remove extent
+  guards to reduce the count. Latency/heap-byte attribution and a measured
+  working prescription remain open. Construction and counts:
+  `.agents-workspace/tmp/store-read-attribution-20261014/COUNTS.json`;
+  JOURNAL 2026-10-14 "Clean-source FWD allocation attribution".
 
 - [ ] **residual-quality-frontier** ( 2026-10-06, before A3 format freeze ):
   The first qualified 1M EN e5 cross-engine suite found the exhaustive
@@ -170,8 +1179,10 @@ Active backlog only. Once an item is addressed, move its work summary into
   27.818 -> 7.894 ms/query at batch sixteen with full result parity and
   eight workers; a paired first-64 warm search run measured 7.906-8.630
   ms/query versus FAISS Flat's 14.157-14.635 at equal eight-worker budget,
-  with 0.996875 float-neighbor recall@10 ( JOURNAL 2026-10-07 ). Add a
-  calibrated allocation budget and report build and ingest separately; the
+  with 0.996875 float-neighbor recall@10 ( JOURNAL 2026-10-07 ). The
+  calibrated Scaled8/12 scorer-over-read allocation guards are now added
+  ( JOURNAL 2026-10-14 ); upstream per-prefix ownership allocations remain
+  separately tracked below. Report build and ingest separately; the
   frame-3 remeasure ( JOURNAL 2026-10-08 ) broadened the paired comparison
   to EN/JA x e5/ruri. The Scaled8 embedding layer
   now has an exact sixteen-query scorer too, and embedded Python routes full
@@ -191,12 +1202,17 @@ Active backlog only. Once an item is addressed, move its work summary into
   versus 67.36-67.73 ms/query in stable two-worker warm passes; one tiled
   pass rose to 41.25 ms under co-tenant load, and the trial had no quiet-edge
   gate. Full-corpus Scaled8 tile throughput is now
-  qualified. Its dispatch still requires sixteen queries and multiple workers.
-  The 2026-10-13 Scaled8 dotprod port has qualified one- and two-worker direct
-  Rust batch timings, but Python one-worker calls do not reach that path yet.
-  Measure that caller and rerun the batch-width sweep before changing either
-  dispatch condition: frame-3's five/six-query break-even estimate came from
-  the earlier scalar tile, which is no longer the current scorer. Measure candidate admission
+  qualified. Since 2026-10-14, full unfiltered Python tiles also reach the
+  fused scorer at one worker when AArch64 has Scaled8 dotprod or Scaled12
+  NEON; scalar-only CPUs retain the previous policy. The direct Rust Scaled8
+  one-/two-worker and Scaled12 one-/two-/eight-worker SIMD comparisons are
+  qualified. Public Python default-one-worker batch-sixteen A/B now qualifies
+  both orders on the 1,002,235-row EN e5 frame: Scaled8 17.89-18.03x and
+  Scaled12 7.11-7.46x over the earlier per-query caller dispatch, with complete
+  score/ID parity. This is not a new cross-engine or recall comparison. Rerun
+  the short-batch and tail-width sweep before changing the sixteen-query
+  one-worker threshold: frame-3's five/six
+  break-even estimate came from the earlier scalar tile. Measure candidate admission
   over the selected score. The packed-row scorer now decodes 8-bit
   bytes and 12-bit groups of sixteen; an exploratory paired persisted-index
   probe found about 2.2x lower one-worker query time than the former scalar
@@ -345,8 +1361,14 @@ Active backlog only. Once an item is addressed, move its work summary into
   follower catch-up now pass in the live unauthenticated evaluation profile;
   this does not establish secure-profile initialization. The control worker
   still cannot use the operator's client mTLS credentials, so explicit
-  checkpoint requests are unavailable. Connect those credentials before
-  claiming that the secure profile can request durability on demand.
+  checkpoint requests are unavailable. The 2026-10-14 source audit also
+  verifies an upstream prerequisite: PluginSpec has no credential Secret
+  reference and mounts only the socket volume. The generated cluster-client
+  identity has control-admin authority; do not grant it to arbitrary plugins
+  implicitly. Upstream must define explicit scoped credential/admission
+  wiring, then haiiie can consume CA/domain/identity and prove checkpoint,
+  wrong-identity refusal, rotation and follower policy through real endpoints.
+  Public haiiied auth/TLS remains a separate design decision.
 
 - [ ] **external-replica-cluster-proof** ( 2026-10-04 ): The standalone
   follower chart renders and its configs pass `yesnod --check-config`. A local
@@ -997,10 +2019,13 @@ asked -- eight milestones of correctness work never measured ingest at all.
   7.8-10.9 MiB with no monotonic trend. This supports the threshold at this
   corpus scale, not an increasing-size curve. Do not raise the limit again to
   chase a larger working set; upstream's report says the larger-scan miss path
-  should avoid caching rather than keep increasing the bound. The current
-  sibling checkout remains at 16,384 with no change to this file, so the
-  gated worktree is not yet a committed haiiie dependency. Keep the integration
-  item open until a clean upstream revision is pinned and verified here.
+  should avoid caching rather than keep increasing the bound. The earlier
+  uncommitted-worktree status is superseded: read-only inspection on
+  2026-10-14 confirms the published `9ed609f` pin contains
+  `VERIFIED_GENERATION = 65_536`, as does clean integration `44d44ee`.
+  The recorded clean `9ed609f` haiiie gate closes adoption of that source.
+  A current-pin 67M remeasurement remains distinct from adopting the constant;
+  do not keep requesting an implementation that is already in the dependency.
   Full capacity,
   memory, invalidation and selectivity frames:
   `.agents-workspace/tmp/cache-policy-pinned-20261005/REPORT.md`.
@@ -1090,8 +2115,9 @@ asked -- eight milestones of correctness work never measured ingest at all.
   `rows_per_block` documents and the admitted ones are scattered across the scan block's
   65 536 ordinals. So a filtered query reads about `admitted * 8 KiB`, which at 4 million
   is 512 KiB per scan block and lands near memory bandwidth. That is
-  `frequent-filter-inverted-cost`'s read-granularity problem, now with the filtered
-  scaling curve attached to it.
+  the forward path's whole-chunk read amplification: scattered admitted rows
+  touch different 8 KiB FWD chunks, now with the historical filtered scaling
+  curve attached to that cost.
 
   At that time the **1.30x** remained unexplained: the same number of reads,
   individually slower on a bigger file. Locality was a hypothesis, not a measurement.
@@ -1436,43 +2462,16 @@ asked -- eight milestones of correctness work never measured ingest at all.
   median remained 94%, and the first run's end samples both passed. Full frame
   and limits: `.agents-workspace/tmp/commit-tail-interval-20261005/REPORT.md`.
 
-- [ ] **rwlock-the-shard-store-upstream**: ten of yesnodb's thirteen shard-store lock
-  sites need only a shared borrow ( every read path passes `&*store`, and
-  `read_container_for` is `&self` ); three need `&mut`, all open, checkpoint or
-  statistics. `RwLock<ShardStore>` would remove the read-side serialization without any
-  decision about holding the lock across the decode. Reported upstream as a pointer, not
-  a claim -- not ours to build. If they take it, re-measure `DEFAULT_SHARDS`: the trade
-  it encodes is entirely a consequence of this mutex, and a working `RwLock` would move
-  the right answer back down toward the ingest-optimal count.
-
-  **Sequenced behind the checkpoint stall above, on upstream's objection.** A plain
-  `std::sync::RwLock` is not writer-preferring, and sustained reading is exactly the
-  shape that starves a writer -- which for a checkpoint means unbounded WAL growth, a
-  worse failure than the one being fixed. haiiie is **not** phase-separated in the
-  server, so that hazard is ours and not hypothetical. Shortening the checkpoint's
-  exclusive region first makes the read-side change safer and the starvation question
-  smaller.
-
-  **That prerequisite is now partly met, 2026-09-17.** Upstream split
-  `commit_superblock` into a prepare-under-the-lock and a run-with-it-released, so the
-  three `fsync`s -- 3 to 9 ms per checkpoint -- no longer block every reader on the shard.
-  Their comment for it cites this project's own figure as the other side of the
-  measurement ( p99.9 6.85 to 54.92 ms with a writer present, median unmoved ).
-
-  What is **not** met is the rest: the checkpoint still takes the store lock for the index
-  rebuild, which upstream measured at 70-82% of the remaining exclusive region. So the
-  starvation window is shorter and has not closed, and a plain `RwLock` is still the wrong
-  primitive for it.
-
-  **Recording this because the deferral is easy to misread as a lack of justification, and
-  it is the opposite.** The case is measured on this side, not argued: `next_chunk` takes
-  the mutex once per chunk and holds it across the decode, so the shard count *is* the
-  concurrent-reader ceiling. Swept, with one shard as the control -- twenty threads give
-  **0.36x** of one thread at one shard, **1.06x** at the eight that used to be the
-  default, and **5.56x** at sixty-four -- the last re-measured at 4.23x on 2026-09-18,
-  with the monotone shape and the sub-1x control intact; see the entry above. `DEFAULT_SHARDS = 32` is a workaround for this and
-  costs 12% of ingest rate to buy it. The item is blocked on a safety question upstream
-  owns, not on evidence.
+- [ ] **checkpoint-exclusive-region-upstream** ( narrowed 2026-10-14 ):
+  The read-side RwLock prescription is obsolete: published `9ed609f`
+  already reads snapshot-protected chunks without a per-chunk store mutex.
+  Source review also confirms previous-tree enumeration and fsync occur
+  outside that mutex. The remaining mutation/index-allocation region and
+  writer-starvation assessment belong upstream. Obtain a current matched
+  critical-section profile before prescribing a new lock or shard default;
+  the historical 70-82% exclusive-region figure and shard sweep do not
+  describe the present code. See LTM's parallel-cursor and reader-tail
+  documents for the measured completed read-path changes.
 
 - [x] **eviction-cannot-observe-a-stale-cursor** -- closed. `EvictingStore::on_evict`
   runs a callback at the injection point, so a **write lands between the fault and the
@@ -1518,13 +2517,14 @@ asked -- eight milestones of correctness work never measured ingest at all.
   rational score** survives the wire, not merely its `f64` rendering.
 - [x] **protoc-is-vendored**: `protoc-bin-vendored` supplies the compiler, so a
   checkout builds with nothing installed on the host.
-- [ ] **one-directory-per-process**: `haiiied` serves a single index, but the constraint
-  is narrower than an earlier wording here claimed. yesnodb's exclusive lock is **per
-  directory**, and namespaces already let several indexes share one directory and one
-  `Db` -- `YesnoStore` is `Clone` and clones share the handle -- so multi-index hosting
-  in one process is available today and simply not exposed by the binary. What is
-  genuinely one-per-process is the **data directory**. Corrected 2026-09-14 after the
-  per-shard-lock question exposed the imprecision.
+- [ ] **multi-index-daemon-routing** ( design, narrowed 2026-10-14 ):
+  `haiiied` exposes one configured index. Namespaces and shared Db clones
+  already support multiple indexes embedded, and distinct database
+  directories may coexist in one process; the exclusive writer lock is
+  per directory. OPENED_DIRS tracks previously opened paths only for
+  inherited-slab punching safety. A multi-index daemon needs an explicit
+  routing/lifecycle decision, not a storage-lock workaround. Defer that
+  product scope until requested; no new service routing is selected here.
 - [ ] **no-auth-no-tls**: the service is unauthenticated and unencrypted. Do not expose
   it. Upstream's control plane has a worked model ( principals, `pg_hba`-style rules,
   mutual TLS ) if this ever needs one.

@@ -2,14 +2,48 @@
 //!
 //! The directory lock belongs to this object. A local index and yesnod cannot
 //! open the same database directory concurrently; callers close before handoff.
+//! Unfiltered full tiles share forward reads and SIMD scoring even at the
+//! default one worker. Single-worker dispatch follows the kernel's CPU feature
+//! so the scalar reference path keeps its measured per-query policy.
+//! Scaled12 also shares partial tiles of at least eight queries on wide,
+//! sufficiently populated indexes; smaller cases keep the existing policy.
+
+mod progressive;
 
 use haiiie_core::{
-    CodeRef, Consistency, DocId, Filter, Index, Metric, Score, SetStore, YesnoStore,
+    CodeRef, Consistency, DocId, Filter, Index, Metric, Score, SetSnapshot, SetStore, YesnoStore,
 };
 use haiiie_embed::{ResidualModel, Scaled8, Scaled12, ScaledBatchError};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use serde_json::Value;
+
+// The 2026-10-15 default-one-worker Python sweep ( EN e5, k100 )
+// qualified batch8 fusion at D384 with 8,192 and 1,002,235 rows, while
+// batch8 at D17/64 rows regressed and single-query fusion regressed.
+// Use the lowest qualified wide-index size/dimension as conservative
+// scope bounds, not as a finely estimated crossover for other geometries.
+const SCALED12_SHORT_BATCH_MIN: usize = 8;
+const SCALED12_SHORT_DIMS_MIN: usize = 384;
+const SCALED12_SHORT_ROWS_MIN: u64 = 8_192;
+
+// One-worker tiles follow the corresponding SIMD capability. Full tiles
+// amortize traversal; the scalar batch path has no measured one-worker win.
+fn scaled_simd_available(bits: u32) -> bool {
+    #[cfg(target_arch = "aarch64")]
+    {
+        match bits {
+            8 => std::arch::is_aarch64_feature_detected!("dotprod"),
+            12 => std::arch::is_aarch64_feature_detected!("neon"),
+            _ => false,
+        }
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    {
+        let _ = bits;
+        false
+    }
+}
 
 fn runtime(error: impl std::fmt::Display) -> PyErr {
     PyRuntimeError::new_err(error.to_string())
@@ -503,7 +537,18 @@ impl LocalIndex {
                     .map_err(|error| PyValueError::new_err(error.to_string()))
             })
             .collect::<PyResult<_>>()?;
-        if matches!(selected, Filter::All) && prepared.len() > 1 && threads > 1 {
+        // Full tiles keep their existing policy. Partial one-worker tiles
+        // use only the measured wide-index scope; cardinality reads the same
+        // pinned version as the rows, and is skipped for full tiles.
+        if matches!(selected, Filter::All)
+            && ((prepared.len() > 1 && threads > 1)
+                || (prepared.len() >= SCALED12_SHORT_BATCH_MIN
+                    && scaled_simd_available(12)
+                    && (prepared.len() >= 16
+                        || (codec.dims() >= SCALED12_SHORT_DIMS_MIN
+                            && snapshot.cardinality(index.keys().live()).map_err(runtime)?
+                                >= SCALED12_SHORT_ROWS_MIN))))
+        {
             let hits = codec
                 .search_batch_on_snapshot(index, &snapshot, &prepared, k, threads)
                 .map_err(|error| match error {
@@ -565,12 +610,13 @@ impl LocalIndex {
                     .map_err(|error| PyValueError::new_err(error.to_string()))
             })
             .collect::<PyResult<_>>()?;
-        // The Scaled8 kernel scores sixteen lanes even for a partial tile.
-        // On the 1M-row D=384 scratch fixture, one full tile cost about
-        // 158 ms versus 21.7 ms per individual query, so fewer than eight
-        // cannot break even. Require a full tile until a qualified short-
-        // batch sweep establishes a narrower dispatch threshold.
-        if matches!(selected, Filter::All) && prepared.len() >= 16 && threads > 1 {
+        // Sixteen is the scorer's tile width, including a partial tile's
+        // unused lanes. Require a full tile until a qualified short-batch
+        // sweep establishes a narrower dispatch threshold for this kernel.
+        if matches!(selected, Filter::All)
+            && prepared.len() >= 16
+            && (threads > 1 || scaled_simd_available(8))
+        {
             let hits = codec
                 .search_batch_on_snapshot(index, &snapshot, &prepared, k, threads)
                 .map_err(|error| match error {
@@ -660,6 +706,7 @@ impl LocalIndex {
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<LocalIndex>()?;
+    module.add_class::<progressive::ProgressiveLocalIndex>()?;
     module.add_function(wrap_pyfunction!(fit_scaled8_model, module)?)?;
     module.add_function(wrap_pyfunction!(fit_scaled12_model, module)?)?;
     Ok(())

@@ -12,7 +12,7 @@ haiiied uses its served Unix channel for snapshot reads.
 haiiied --data-dir ./data --listen 127.0.0.1:50071 --namespace 1
 ```
 
-For a yesnod-owned directory, use the yesnodb revision recorded in `YESNO_REVISION` ( currently `9ed609ffa7931712a4631bf723d6406f6cb65da8` ).
+For a yesnod-owned directory, use the yesnodb revision recorded in `YESNO_REVISION` ( currently `c5b3696a59dca077ca7f4ececedf20145f184b5b` ).
 That revision includes the persisted Run-lane and inherited-slab fixes,
 the channel cutover and Unix-socket hardening, the shared lane encoder, and
 compact WAL logging for chunk images. It also shares published chunk and
@@ -128,12 +128,11 @@ It cannot be set in peer mode, where yesnod owns the directory. The
 count is recorded in the directory, so reopening ignores the flag and the only
 way to change it is to rebuild the index.
 
-It is not only a storage setting. The storage layer guards each shard with a
-mutex and takes it once per chunk read, and a query issues thousands of chunk
-reads — so the shard count is the number of threads that can read at the same
-time, and it is the ceiling on query parallelism no matter how many cores the
-machine has. Measured at two million documents on a twenty-core machine, with
-the storage layer's own default of 8 for comparison:
+Shards determine key placement and write fan-out. Published snapshot views
+allow concurrent payload reads, so the count does not impose a scan-worker
+ceiling. The default of 32 came from a historical 2026-09-14 sweep, before
+those views removed the per-chunk read mutex. That sweep used 2,097,152
+D=256 binary documents, Hamming top-10 and a twenty-core machine:
 
 | Shards | Ingest | Checkpoint | Serial query | 8 threads | 20 threads |
 |---|---|---|---|---|---|
@@ -141,10 +140,9 @@ the storage layer's own default of 8 for comparison:
 | 32 (default) | 33 200 /s | 0.6 s | 7.7 ms | 3.7 ms | 3.7 ms |
 | 64 | 28 600 /s | 1.1 s | 8.4 ms | 3.0 ms | 2.9 ms |
 
-Serial latency is flat across the range, so nothing is lost by a single-threaded
-caller. Choose by how the index will be used: an index written once and queried
-by many threads wants more shards, and one under continuous ingest that is
-queried by one thread wants fewer.
+These figures describe that older storage path. They preserve the default's
+derivation but do not identify the best shard count for the current reader.
+Choose from a matched ingest/query comparison for the actual workload.
 
 Residual scoring uses `--threads` for unfiltered indexes with at least 32,768
 live rows, capped at eight workers. On reopened 512-bit rows, with 128 queries
@@ -161,40 +159,29 @@ scattered.
 `--threads N` sets how many threads a single query's scan uses. Without it the
 server uses the host's core count.
 
-Read the table above across a row rather than down a column. At the default
-shard count, eight threads and twenty measure the same — 3.7 ms both — because
-the shard count, not the core count, is the ceiling. Going from serial to eight
-is worth 7.7 ms to 3.7; going from eight to twenty is worth nothing.
-
-So on a machine with many cores the default puts threads on a query that cannot
-use them. Setting `--threads 8` there answers in the same time with fewer
-threads occupied, which leaves them for other queries. Set it lower than eight
-and latency rises toward the serial figure, which is the cost of the trade and
-is also the right choice for a server answering many concurrent queries rather
-than one at a time: threads spent widening a single scan are threads not
-answering someone else.
+Measure single-request latency and concurrent-request throughput separately.
+More row workers can shorten one scan while reducing the resources available
+to other queries. The historical shard table cannot determine that trade for
+the current reader. Residual scans retain the measured eight-worker cap and
+the unfiltered/live-count admission rule above; no wider cap is implied by
+removing the old mutex.
 
 ### Shards also decide the shape of the tail under ingest
 
-A checkpoint stalls queries that are in flight (see below). How *much* total
-stall a checkpoint causes does not depend on the shard count — measured across a
-thirty-two-fold range it is flat. What the shard count changes is how that total
-is distributed, and the two ends are quite different to live with:
+Concurrent commits and checkpoints can increase query latency. An early
+page-resident two-million-row writer experiment found similar aggregate delay
+across shard counts but a different distribution among requests:
 
 | Shards | Queries affected | How badly |
 |---|---|---|
 | 1 | few | severely — p99 15 ms, worst 543 ms |
 | 32 | more | mildly — p99 105 ms, worst 135 ms |
 
-Both rows carry about the same total delay; one concentrates it and the other
-spreads it. If you are serving a latency objective stated as a percentile, more
-shards is the wrong choice and fewer is right — the opposite of what the table
-above recommends for throughput. If you care about the worst request anyone
-sees, more shards is right.
-
-This is a real trade and it has no default answer. It is stated here rather than
-chosen for you because the two goals genuinely conflict, and because the shard
-count cannot be changed after an index is created.
+That historical workload re-put identical codes before changed-bit writes
+existed. It now exercises the no-op path, so these figures cannot choose a
+current shard count or establish that checkpoints cause today's tails.
+Measure real changed writes, ordinary commits and checkpoint intervals under
+the intended concurrency, and compare both percentiles and worst requests.
 
 ## Statistics
 

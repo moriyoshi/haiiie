@@ -222,23 +222,43 @@ fn fused_batch_matches_individual_queries_across_tails_deletes_and_reopen() {
 
         let reopened =
             Index::open(YesnoStore::open(dir.path()).expect("store"), 7).expect("reopen");
-        let queries: Vec<_> = (0..17)
+        let queries: Vec<_> = (0..32)
             .map(|i| model.prepare_query(&documents[i * 13]).expect("query"))
             .collect();
         let snapshot = reopened.store().snapshot().expect("snapshot");
         for k in [0, 1, 30, 600] {
-            let batch = model
-                .search_batch_on_snapshot(&reopened, &snapshot, &queries, k, 8)
-                .expect("fused batch");
-            for (i, query) in queries.iter().enumerate() {
-                let individual = query
-                    .search(&reopened)
-                    .expect("bound")
-                    .k(k)
-                    .threads(8)
-                    .execute_on_snapshot(&snapshot)
-                    .expect("individual");
-                assert_eq!(batch[i], individual.hits, "dims {dims}, k {k}, query {i}");
+            let expected: Vec<_> = queries
+                .iter()
+                .map(|query| {
+                    query
+                        .search(&reopened)
+                        .expect("bound")
+                        .k(k)
+                        .threads(1)
+                        .execute_on_snapshot(&snapshot)
+                        .expect("individual")
+                        .hits
+                })
+                .collect();
+            // Every partial tile length exercises the rounded-up group selection;
+            // exact full arrays preserve deleted rows and stable tie ordering.
+            for count in 17..=32 {
+                for workers in [1, 8] {
+                    let batch = model
+                        .search_batch_on_snapshot(
+                            &reopened,
+                            &snapshot,
+                            &queries[..count],
+                            k,
+                            workers,
+                        )
+                        .expect("fused batch");
+                    assert_eq!(
+                        batch,
+                        expected[..count],
+                        "dims {dims}, k {k}, count {count}, workers {workers}"
+                    );
+                }
             }
         }
     }

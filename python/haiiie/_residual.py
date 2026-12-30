@@ -164,10 +164,13 @@ class ResidualIndex:
     ) -> tuple[np.ndarray, np.ndarray]:
         """Return exact signed ``(scores, ids)`` int64 arrays of shape ``(n, k)``.
 
-        ``threads`` requests up to eight native workers. Unfiltered Scaled12
-        batches with multiple queries share each forward-row traversal across
-        queries. Other row scans use parallel workers only above 32,768 live
-        rows; filtered scans remain serial.
+        ``threads`` requests up to eight native workers. On AArch64 with the
+        matching SIMD support, unfiltered Scaled8 and Scaled12 batches of at
+        least sixteen queries share a scan even with the default one worker.
+        Scaled12 also shares batches of at least eight queries when there are
+        at least 384 dimensions and 8,192 live rows, or multiple queries when
+        multiple workers are requested. Other row scans use parallel workers
+        only above 32,768 live rows; filtered scans remain serial.
         """
         vectors = self._vectors(x)
         try:

@@ -29,3 +29,17 @@ coordinate from representative `float32` documents. Pass that model path to
 `Scaled8Index.open_local(path, model_path, create=True)`. Its signed-byte rows
 use one byte per coordinate, retain no source floats, and rank exactly under
 the fitted integer-dot score. Reopening requires the same model file.
+
+On AArch64 with dot-product support for Scaled8 or NEON for Scaled12,
+unfiltered batches of at least sixteen queries use the fused scorer even
+with the default `threads=1`. Scaled12 also fuses batches of eight or more
+queries when the index has at least 384 dimensions and 8,192 live rows.
+Scaled12 batches with multiple queries can request up to eight workers.
+Other short one-worker batches and filtered searches use per-query scans.
+
+For a 384-coordinate Scaled12 model, pass `progressive=True` to
+`Scaled12Index.open_local` to select exact HIGH8/LOW4 storage. Repeat the option
+on reopen. It preserves the same integer scores and stable-ID ties, with
+certified candidate refinement and full-scan fallback. Packed indexes remain
+the default and are never implicitly converted. Ordinary offline compaction
+does not support the progressive format.

@@ -1258,7 +1258,10 @@ dependencies = [
 name = "haiiie-e2e"
 version = "0.0.0"
 dependencies = [
+ "haiiie-core",
+ "haiiie-embed",
  "haiiie-grpc",
+ "haiiie-peer",
  "monty",
  "monty-types",
  "tempfile",
@@ -1299,7 +1302,9 @@ version = "0.0.0"
 dependencies = [
  "arrow-array",
  "arrow-flight",
+ "bytemuck",
  "haiiie-core",
+ "haiiie-embed",
  "proptest",
  "prost 0.14.4",
  "tempfile",

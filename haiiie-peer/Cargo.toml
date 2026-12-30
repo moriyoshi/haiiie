@@ -7,6 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+bytemuck = "1"
 haiiie-core = { path = "../haiiie-core" }
 yesno-plugin = { path = "../../yesno/yesno-plugin" }
 yesno-core = { path = "../../yesno/yesno-core" }
@@ -20,6 +21,7 @@ prost = "0.14"
 tracing = "0.1"
 
 [dev-dependencies]
+haiiie-embed = { path = "../haiiie-embed" }
 tempfile = "3"
 proptest = "1"
 arrow-flight = "59.2"

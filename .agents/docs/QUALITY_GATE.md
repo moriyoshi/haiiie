@@ -33,6 +33,7 @@ run the separate CI-equivalent checks ( the Rust gate does not include them ):
 ```
 cargo build --bin haiiied
 cd python
+uv sync --extra test --reinstall-package haiiie-python
 uv run --extra test python generate-python-proto.py --check
 HAIIIED_BIN="$PWD/../target/debug/haiiied" uv run --extra test pytest -q tests
 ```
@@ -47,6 +48,15 @@ the clean revision in `YESNO_REVISION`; a local floating `../yesno` tree does
 not certify the packaged client.
 
 ## 2. Structural checks
+
+CI also runs `.github/workflows/osv-scanner.yml` independently of the Rust gate.
+The official OSV-Scanner reusable workflows recursively scan repository
+dependencies, including `Cargo.lock`, `python/uv.lock` and `bench/uv.lock`.
+Pull requests fail on newly introduced vulnerabilities; pushes to `main`,
+weekly Monday scans ( 12:30 UTC ) and manual runs fail on any findings.
+Results are uploaded as SARIF to GitHub code scanning. The reusable workflows
+are pinned to the commit behind OSV-Scanner Action v2.7.0; this scan needs no
+Rust build or sibling yesno checkout.
 
 | check | what it refuses |
 |---|---|

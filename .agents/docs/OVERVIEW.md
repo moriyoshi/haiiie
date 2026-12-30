@@ -11,7 +11,7 @@ rows by exact integer dot product. All modes compose with arbitrary boolean filt
 
 **M0 through M8 complete; not operated anywhere.** The engine works: exact top-k over
 binary codes on all four metrics, arbitrary boolean filters, a gRPC service, a CLI,
-a residual fitter and serving. 229 tests and a gate that counts its own steps -- and, since
+a residual fitter and serving. 241 tests and a gate that counts its own steps -- and, since
 2026-09-16, counts the tests too, because this sentence said 68 for long enough
 that nobody re-derived it.
 

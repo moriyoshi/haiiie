@@ -172,6 +172,8 @@ impl<S: SetStore> Index<S> {
             crate::Kind::Dim,
             crate::Kind::ZPlane,
             crate::Kind::Forward,
+            crate::Kind::ForwardHigh,
+            crate::Kind::ForwardLow,
             crate::Kind::Stat,
             crate::Kind::Attr,
             crate::Kind::Compaction,

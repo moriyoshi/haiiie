@@ -47,12 +47,20 @@ class Scaled12Index(ResidualIndex):
         *,
         namespace: int = 1,
         create: bool = False,
+        progressive: bool = False,
     ) -> Scaled12Index:
-        """Open or create an index bound to the fitted scale model."""
+        """Open a model-bound index. ``progressive=True`` selects the separate
+        exact HIGH8/LOW4 format (384 coordinates); packed remains the default.
+        The same format option must be supplied on reopen.
+        """
         from ._native import LocalIndex
 
         if not 0 <= namespace <= 255:
             raise ValueError("namespace must be in [0, 255]")
+        if progressive:
+            from ._native import ProgressiveLocalIndex
+
+            return cls(ProgressiveLocalIndex(fspath(path), fspath(model_path), namespace, create))
         create_bits = None
         if create:
             # The native constructor needs the code width at creation. Read

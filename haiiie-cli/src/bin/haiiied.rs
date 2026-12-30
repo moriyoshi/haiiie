@@ -63,25 +63,20 @@ struct Args {
     residual_model: Option<PathBuf>,
     /// Scan width. Defaults to the host's parallelism; zero or one is serial.
     ///
-    /// Worth setting on a large host. Measured on this project's corpora, the
-    /// scan gains about **1.3x between four and eight threads** and no more:
-    /// twenty threads is no better than serial, because the storage layer takes
-    /// a per-shard mutex on every chunk read and the shard count is the ceiling
-    /// on concurrent readers. The default is the host's core count, which on a
-    /// machine with many cores is above that plateau and was previously not
-    /// adjustable -- the service has always had the setter and nothing could
-    /// reach it. Residual scoring uses this width for unfiltered indexes with
+    /// Choose the width for the query workload and concurrent request count.
+    /// Published snapshot views allow concurrent payload reads; the old
+    /// per-chunk shard-store mutex no longer determines the worker ceiling.
+    /// Residual scoring uses this width for unfiltered indexes with
     /// at least 32,768 live rows and caps that path at eight measured workers;
     /// smaller and filtered residual scans stay serial.
     #[arg(long)]
     threads: Option<usize>,
     /// Storage shards, used only when the data directory is first created.
     ///
-    /// This is how many threads can read at once: the storage layer guards each
-    /// shard with a mutex and takes it per chunk read. Raising it trades ingest
-    /// rate for query parallelism, and it **cannot be changed later** -- the
-    /// count is recorded in the directory and reopening ignores this flag. Lower
-    /// it for an ingest-heavy index that is queried by one thread.
+    /// Shards determine key placement and write fan-out. Their count is fixed
+    /// in the directory manifest and reopening ignores this flag; changing it
+    /// requires rebuilding the directory. Tune it against current ingest and
+    /// query measurements rather than treating it as a scan-worker limit.
     #[arg(long, default_value_t = haiiie_core::DEFAULT_SHARDS, conflicts_with = "peer_socket")]
     shards: usize,
 }

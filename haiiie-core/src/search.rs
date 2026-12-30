@@ -125,6 +125,11 @@ pub enum Filter {
 }
 
 impl Filter {
+    /// Reject terms outside the persisted key space before any query I/O.
+    pub fn validate(&self) -> Result<()> {
+        self.validate_terms()
+    }
+
     /// Reject every term before constructing keys or opening admission lanes.
     fn validate_terms(&self) -> Result<()> {
         match self {
@@ -363,6 +368,29 @@ impl Admission {
         })?;
         debug_assert_eq!(lane, self.keys.len());
         Ok(())
+    }
+}
+
+/// Reused admission cursor for a codec that scans its own physical row format.
+/// Evaluates the same complete filter algebra as the ordinary search paths.
+pub struct FilterCursor {
+    admission: Admission,
+    filter: Filter,
+}
+impl FilterCursor {
+    /// Validate terms and open LIVE/term lanes once on this snapshot.
+    pub fn new(snap: &impl SetSnapshot, keys: crate::KeySpace, filter: &Filter) -> Result<Self> {
+        Ok(Self {
+            admission: Admission::new(filter, keys, snap)?,
+            filter: filter.clone(),
+        })
+    }
+    /// Write exactly the live documents admitted in one document-axis block.
+    pub fn read(&mut self, snap: &impl SetSnapshot, block: u64, out: &mut BlockMask) -> Result<()> {
+        let mut live = zero_mask();
+        self.admission.live(snap, block, &mut live)?;
+        self.admission
+            .evaluate(&self.filter, snap, block, &live, out)
     }
 }
 

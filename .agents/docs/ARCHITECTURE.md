@@ -55,9 +55,15 @@ haiiie-testkit/src/counting_alloc.rs  a counting global allocator, for budgets
 haiiie-embed/src/lib.rs        model-bound integer codecs and deterministic fitting RNG
 haiiie-embed/src/residual.rs   persisted 500-sign plus 12-bit norm codec and exact packed scorer
 haiiie-embed/src/rng.rs        deterministic normals for offline fitting
+haiiie-embed/src/progressive/mod.rs  named exact HIGH8/LOW4 format and atomic writer
+haiiie-embed/src/progressive/search.rs  certified coarse frontier and full fallback
+haiiie-embed/src/progressive/cache.rs  bounded candidate LOW cache and streamed prefix batches
+haiiie-embed/tests/progressive.rs  reopened independent signed-code oracle and path equivalence
+haiiie-embed/tests/progressive_allocation.rs  caller allocation growth with prepared and full scans
 haiiie-embed/src/scaled.rs     fitted integer scale models and exact signed 8/12-bit row scorers
 haiiie-embed/tests/scaled8.rs  model round-trip and reopened exact signed-byte ranking
 haiiie-embed/tests/scaled12.rs  packed 12-bit oracle, model round-trip and reopened exact ranking
+haiiie-embed/tests/scaled_allocation.rs  reopened fused-batch allocation and exact-hit guards
 haiiie-embed/tests/residual.rs  fixed residual model, layout and exact scoring properties
 
 haiiie-testkit/src/evicting.rs a store that evicts snapshots, to reach the resume path
@@ -93,6 +99,7 @@ haiiie-cli/src/bin/haiiie.rs         the client binary
 haiiie-cli/src/bin/haiiie-fit.rs     offline fixed residual-model fitter
 python/                        binary and embedded integer-code Python project and protobuf generator
 python/src/lib.rs              native embedded index binding
+python/src/progressive.rs      opt-in progressive Scaled12 Python runtime adapter
 ```
 <!-- END LAYOUT -->
 
@@ -190,6 +197,8 @@ the field most easily misread.
 | `0x11` | `ZPLANE` | plane `j` of `z = D - |x|` | binary only |
 | `0x20` | `FWD` | always 0 -- **one key, not one per block** | both layouts |
 | `0x21` | `STAT` | block number | binary only |
+| `0x22` | `FWD_HIGH` | always 0, signed high-byte rows | progressive Scaled12 only |
+| `0x23` | `FWD_LOW` | always 0, low-nibble rows | progressive Scaled12 only |
 | `0x30` | `ATTR` | the caller's own term | both layouts |
 | `0x40` | `COMPACTION` | always 0 | compaction handoff |
 | `0x41` | `REMAP` | always 0 | compaction handoff |
@@ -524,7 +533,12 @@ arrive. This avoids planning the full key without a prepass; retry clears those
 windows with the old snapshot. Other stores keep their full-key fallback. A
 serial unfiltered query opens one full cursor; a parallel row scan gives each
 worker a cursor bounded to the forward chunks overlapping its disjoint ID
-range.
+range. Native general lanes retain one consumed chunk of lookahead per lane.
+An absent prefix can precede that chunk without consuming it from the caller's
+view; only a request below the previous requested prefix reopens the original
+bounded stream. Single- and multi-lane visitors borrow the retained container,
+including owned array payloads, and cached visits check snapshot eviction.
+Thus gap probes and repeated reads do not rebuild plans or clone payloads.
 
 Scoring scans also keep per-worker LIVE and filter-term cursors. Each term
 occurrence has its own lane, in evaluation order, so repeated terms do not
@@ -550,15 +564,58 @@ and discard the whole attempt on eviction. The measured 32,768-live-row gate
 keeps smaller and filtered scans serial. The residual embedding layer checks the
 index's model identity before constructing this search.
 
-For an unfiltered Scaled12 Python batch with more than one query and more than
-one requested worker, the embedding layer transposes sixteen prepared integer
-weight vectors at a time and scores them in one forward traversal. Workers own
-disjoint bounded FWD prefix ranges on the same pinned snapshot, borrow each
-forward block once, decode each live signed 12-bit row once, and merge bounded
+Unfiltered Scaled8 and Scaled12 batches share up to sixteen prepared integer
+weight vectors and one forward traversal per tile. Scaled12 NEON computes only
+active four-query groups, rounded upward to four, eight, twelve or sixteen
+lanes; full tiles retain eight widening accumulator pairs and the scalar
+fallback remains the full-width oracle. Python full tiles also select this
+path with one worker when AArch64 reports Scaled8 dotprod or Scaled12 NEON;
+scalar-only CPUs retain the prior dispatch policy. Existing multi-worker
+thresholds remain: Scaled8 requires a full tile, Scaled12 accepts more than one
+query. Workers own disjoint bounded FWD prefix ranges on one pinned snapshot,
+borrow each forward block once, decode each live signed row once, and merge bounded
 per-query heaps by signed score and ID. It checks LIVE even when a deleted row's
 forward bits remain. A store that declines a lane cursor uses addressed block
 reads. Filtered batches and single-query calls retain the ordinary row search;
 there is no change to the stored format or to the binary exactness promise.
+
+The opt-in `ProgressiveScaled12` format owns a separate META magic/version,
+model identity, and HIGH8/LOW4 keys. Its first supported geometry is D384:
+48 high words/row,21 rows/chunk;24 low words/row,42 rows/chunk. The ordinary
+`Index::open` rejects this header, and its compactor also refuses it. Its
+writer commits both bands, LIVE and terms in one ordered transaction, including
+overwrite/delete/re-add. No packed FWD or source floats remain. The Python
+constructor selects it with `progressive=True` and must repeat that option
+on reopen; packed mode stays the default.
+
+Progressive queries share a snapshot and exact integer weights. On little-endian
+AArch64 with dotprod, a single query packs sixteen consecutive HIGH8 coordinates
+per SDOT operand, horizontally sums three signed weight limbs and reconstructs
+the exact i64 dot. Multi-query tiles use active four-query SIMD groups; scalar
+fallbacks retain the original arithmetic. These are prepared-query layouts,
+with no change to stored bytes or pruning bounds. A coarse top-M
+retains M+1 as the best discarded witness. With q=16*h+l, the residual upper
+bound is15*sum(max(w,0)). Certification requires STRICTLY less than the exact
+kth score; equality refines for the ID tie. Uncertified queries run the complete
+split-row fallback. The forced exhaustive path and packed scorer remain oracles.
+One query tile holds at most16*k*frontier_factor LOW rows (also bounded by live
+cardinality), sorted by ID for prefix visits. General lanes retain backward
+reads; sparse `PrefixBatches` are a distinct forward-only interface. Native
+batches use upstream KeyLanes; peer batches use the official v4 SDK and obey
+negotiated max_blocks. A shared peer budget reserves mandatory data handles
+before optional filter cursors, across snapshot clones; insufficient admission
+uses exact addressed reads. Cursor-owned permits release the server handles
+before returning capacity. Every error drains all workers and discards the
+whole attempt; only typed expiry may take a fresh snapshot. Protocol4 requires
+client/server upgrades together. Qualified native warm-query A/B frames are
+recorded in JOURNAL; served latency, cold scans and build costs remain unqualified.
+
+The fused allocation tests compare additional scorer allocations with an
+identical held-lane store traversal. They cover reopened sparse Array/Run and
+packed Bitmap rows, assert actual prefix visits and complete independent
+top-k hits, and are calibrated against per-prefix allocation and skipped-tail
+faults. Passing this layer-specific guard does not imply constant whole-path
+allocations: current persisted container reads allocate ownership wrappers.
 
 The gRPC boundary names residual embeddings separately from binary codes and
 transient residual embeddings. A server loads the serialized model at startup and

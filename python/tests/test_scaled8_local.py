@@ -61,12 +61,13 @@ def test_scaled8_fit_reopen_filter_and_exact_scores(tmp_path: Path) -> None:
         Scaled8Index.open_local(db, other)
 
 
-def test_scaled8_batch_workers_match_serial_and_integer_oracle(tmp_path: Path) -> None:
+@pytest.mark.parametrize("count", [1, 15, 16, 17, 32])
+def test_scaled8_batch_workers_match_serial_and_integer_oracle(tmp_path: Path, count: int) -> None:
     docs = np.array(
         [[(i * 17 + j * 29) % 43 - 21 for j in range(17)] for i in range(129)],
         dtype=np.float32,
     )
-    queries = docs[np.arange(17) * 7].copy()
+    queries = docs[(np.arange(count) * 7) % len(docs)].copy()
     ids = np.arange(len(docs), dtype=np.int64)
     model = tmp_path / "scale.s8"
     Scaled8Index.fit_model(docs, model)
@@ -85,3 +86,12 @@ def test_scaled8_batch_workers_match_serial_and_integer_oracle(tmp_path: Path) -
         filtered_parallel = index.search(queries, 8, filter=term(5), threads=8)
         for serial, parallel in zip(filtered_serial, filtered_parallel):
             np.testing.assert_array_equal(parallel, serial)
+        index.delete(np.array([0, 43, 86], dtype=np.int64))
+        index.checkpoint()
+    with Scaled8Index.open_local(tmp_path / "db", model) as reopened:
+        scores, labels = reopened.search(queries, 20)
+        remaining = [j for j in range(len(ids)) if j not in {0, 43, 86}]
+        for qi in range(len(queries)):
+            order = sorted(remaining, key=lambda j: (-expected[qi, j], ids[j]))[:20]
+            np.testing.assert_array_equal(labels[qi], ids[order])
+            np.testing.assert_array_equal(scores[qi], expected[qi, order])

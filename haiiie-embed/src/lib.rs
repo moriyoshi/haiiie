@@ -16,3 +16,7 @@ pub use rng::Rng;
 pub use scaled::{
     Scaled8, Scaled8Error, Scaled8Query, Scaled12, Scaled12Error, Scaled12Query, ScaledBatchError,
 };
+
+pub use scaled::progressive::{
+    ProgressiveHits, ProgressiveScaled12, ProgressiveSearch, ProgressiveStats, ProgressiveWriter,
+};

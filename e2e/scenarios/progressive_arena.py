@@ -1,0 +1,13 @@
+# Production exact split-code reads over real yesnod processes and replication.
+leader = leader_start("p-leader")
+assert progressive_write(leader, 0)
+assert progressive_check(leader, 0)
+follower = follower_start("p-follower", leader)
+assert progressive_check(follower, 0)
+stop(follower)
+assert progressive_write(leader, 1)
+restart(follower)
+assert progressive_check(follower, 1)
+stop(leader)
+restart(leader)
+assert progressive_check(leader, 1)

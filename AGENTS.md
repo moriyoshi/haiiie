@@ -11,6 +11,7 @@
 * [./.agents/docs/JOURNAL.md](./.agents/docs/JOURNAL.md) ... findings, insights, and review history. Append-only.
 * [./.agents/docs/LTM/INDEX.md](./.agents/docs/LTM/INDEX.md) ... long-term memory index for durable project knowledge.
 * [./.agents/docs/TODO.md](./.agents/docs/TODO.md) ... open backlog. Check and update when picking up or finishing work.
+* [./.agents/skills/](./.agents/skills/) ... agent skills adopted from yesnodb and rewritten for haiiie ( `quality-gate`, `write-tests`, `tackle-todos`, and the memory skills `good-sleep`, `deep-sleep`, `reconcile-journal-ltm`, `distill-memories` ). `.claude/skills` links to it.
 * Historical design notes and upstream prescriptions are archived in [JOURNAL.md](./.agents/docs/JOURNAL.md); use `ARCHITECTURE.md` for what exists and `TODO.md` for queued work.
 
 This harness is adopted from [yesnodb](../yesno), which haiiie is built on. Where a

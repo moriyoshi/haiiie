@@ -98,7 +98,9 @@ justify it and the entry says so.
 2. Eight threads measured 0.47x serial for Jaccard. The effect predated the
    threshold work ( 0.81x at baseline ): parallel blocks lose the running score
    floor and refinement contends on the storage layer's per-chunk mutex.
-3. **`ci-has-never-run`** -- the workflow is written and has executed nowhere.
+3. CI had not executed when this handoff was written. That historical blocker
+   closed with an actual GitHub run; its evidence is preserved in
+   [engineering-gates-and-evidence.md](LTM/engineering-gates-and-evidence.md).
 4. The public `DocId` tuple bypasses its constructor guard, so the write boundary
    validates the dimension-dependent maximum id before row-address arithmetic;
    otherwise release multiplication can wrap into an unrelated row.
@@ -107,10 +109,14 @@ justify it and the entry says so.
 
 * No emoji anywhere in the tree.
 * Half-width parentheses with a space inside, in repo-authored prose.
-* Append to `JOURNAL.md`; never edit an existing entry, unless it was never true.
+* Append to `JOURNAL.md`; ordinary edits to existing entries require that they
+  were never true. The explicitly invoked reconciliation skill additionally
+  permits removing entries after their durable information is verified in LTM.
 * A citation like `` `some-slug` `` must resolve to a bolded slug in `TODO.md` or
   `JOURNAL.md`, and the gate checks it. Write a script's name with its `.py`, or
   it parses as a slug and dangles.
 * Never weaken a test to make a change pass. One pinned assertion **was**
   changed on 2026-09-19 ( `m6_parallel.rs`, work-equality across thread counts );
-  the reasoning is in `JOURNAL.md` and the bar it had to clear is high.
+  the reasoning is in [binary-planner-and-pruning.md](LTM/binary-planner-and-pruning.md):
+  parallel workers may prune with weaker thresholds and do more work; full
+  ordered result equality remains unchanged.

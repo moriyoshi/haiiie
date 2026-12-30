@@ -26,7 +26,7 @@ jobs:
         with:
           repository: moriyoshi/yesnodb
           path: yesno
-          ref: 9ed609ffa7931712a4631bf723d6406f6cb65da8
+          ref: c5b3696a59dca077ca7f4ececedf20145f184b5b
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -55,7 +55,7 @@ jobs:
         with:
           repository: moriyoshi/yesnodb
           path: yesno
-          ref: 9ed609ffa7931712a4631bf723d6406f6cb65da8
+          ref: c5b3696a59dca077ca7f4ececedf20145f184b5b
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -76,7 +76,7 @@ jobs:
         with:
           repository: moriyoshi/yesnodb
           path: yesno
-          ref: 9ed609ffa7931712a4631bf723d6406f6cb65da8
+          ref: c5b3696a59dca077ca7f4ececedf20145f184b5b
       # yesno's current floor is 1.98; check the full consumer workspace there.
       - uses: dtolnay/rust-toolchain@1.98.0
       - uses: Swatinem/rust-cache@v2
@@ -97,7 +97,7 @@ jobs:
         with:
           repository: moriyoshi/yesnodb
           path: yesno
-          ref: 9ed609ffa7931712a4631bf723d6406f6cb65da8
+          ref: c5b3696a59dca077ca7f4ececedf20145f184b5b
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -112,6 +112,7 @@ jobs:
       - name: Check generated protocol and Python tests
         working-directory: haiiie/python
         run: |
+          uv sync --extra test --reinstall-package haiiie-python
           uv run --extra test python generate-python-proto.py --check
           HAIIIED_BIN="$PWD/../target/debug/haiiied" uv run --extra test pytest -q tests
 

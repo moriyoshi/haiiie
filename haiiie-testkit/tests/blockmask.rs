@@ -395,3 +395,79 @@ fn bitmap_visits_borrow_the_existing_words() {
     drop(store);
     check(&YesnoStore::open(&path).unwrap(), true);
 }
+
+/// A cached lookahead obeys its original bounds on rewind and never lends
+/// words after snapshot eviction. Check all stored kinds and full word images.
+/// Removing only the cache's eviction check in a private copy makes this test
+/// fail at the typed-expiry assertion; the healthy complete-word control passes.
+#[test]
+fn bounded_lane_lookahead_keeps_bounds_and_checks_eviction() {
+    let dir = tempfile::tempdir().unwrap();
+    {
+        let store = YesnoStore::open(dir.path()).unwrap();
+        let mut b = Batch::new();
+        for prefix in [1, 3, 7] {
+            for (key, ranges, _) in cases()
+                .into_iter()
+                .filter(|(k, _, _)| [2, 10, 11].contains(k))
+            {
+                for (lo, hi) in ranges {
+                    for bit in lo..=hi {
+                        b.insert(key, prefix * 65536 + u64::from(bit));
+                    }
+                }
+            }
+        }
+        store.write(&b).unwrap();
+        store.flush().unwrap();
+    }
+    let store = YesnoStore::open(dir.path()).unwrap();
+    for (key, _, kind) in cases()
+        .into_iter()
+        .filter(|(k, _, _)| [2, 10, 11].contains(k))
+    {
+        assert_eq!(kind_of(&store, key), kind);
+    }
+    let snap = store.snapshot().unwrap();
+    let keys = [2, 10, 11];
+    let mut lanes = snap.open_lanes_prefix_range(&keys, 2, 8).unwrap().unwrap();
+    for prefix in [0, 1, 2, 3, 3, 4, 6, 7, 8, 9, 7, 2, 3, 1, 3] {
+        for (lane, &key) in keys.iter().enumerate() {
+            let mut expected = [0; 1024];
+            if (2..8).contains(&prefix) {
+                for (stored, ranges, _) in cases() {
+                    if stored == key && [3, 7].contains(&prefix) {
+                        for (lo, hi) in ranges {
+                            for bit in lo..=hi {
+                                expected[bit as usize / 64] |= 1 << (bit % 64);
+                            }
+                        }
+                    }
+                }
+            }
+            let mut calls = 0;
+            lanes
+                .with_block(lane, prefix, &mut |words| {
+                    calls += 1;
+                    assert_eq!(words, &expected, "key {key}, prefix {prefix}");
+                })
+                .unwrap();
+            assert_eq!(calls, 1);
+        }
+    }
+    // All cursors clone this same reader slot. Cache both a present chunk and
+    // an absent request's future chunk before evicting it.
+    let mut lookahead = snap.open_lanes(&[2]).unwrap().unwrap();
+    lookahead
+        .with_block(0, 0, &mut |w| assert!(w.iter().all(|&v| v == 0)))
+        .unwrap();
+    assert!(store.db().evict_oldest_reader());
+    for (cursor, prefix) in [(&mut lanes, 3), (&mut lookahead, 1)] {
+        let mut calls = 0;
+        assert!(matches!(
+            cursor.with_block(0, prefix, &mut |_| calls += 1),
+            Err(haiiie_core::Error::SnapshotExpired { .. })
+        ));
+        assert_eq!(calls, 0, "evicted cached words must not be visited");
+    }
+}

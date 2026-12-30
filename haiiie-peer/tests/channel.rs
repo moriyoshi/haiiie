@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use haiiie_core::slice::zero_mask;
 use haiiie_core::store::{Batch, SetSnapshot, SetStore};
-use haiiie_core::{CodeRef, DocId, Index, Metric, PathHint, YesnoStore};
+use haiiie_core::{CodeRef, DocId, Index, KeySpace, Metric, PathHint, YesnoStore};
 use haiiie_peer::PeerStore;
 use proptest::prelude::*;
 use yesno_core::{ChunkStream, Container, Db};
@@ -707,7 +707,7 @@ fn partial_lane_acquisition_releases_earlier_handles_without_deadlocking() {
                 Err(error) => panic!("invalid peer request: {error}"),
             };
             let reply = match &frame {
-                Frame::LanesAcquire { .. } => {
+                Frame::LanesAcquire { .. } | Frame::LanesAcquireRange { .. } => {
                     acquisitions += 1;
                     if acquisitions == 2 {
                         Frame::Fault {
@@ -926,4 +926,120 @@ fn peer_declines_packed_residual_tile_before_building_a_patch() {
     assert!(!peer.writer().try_put_residual_tile(&rows).unwrap());
     drop(peer);
     drop(server);
+}
+
+#[test]
+fn progressive_queries_use_real_bounded_targets_and_reserved_handle_fallback() {
+    use haiiie_embed::{ProgressiveScaled12, Scaled12};
+    for inline in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("db");
+        let model = Scaled12::fit(
+            384,
+            [vec![-1.; 384], vec![1.; 384]].iter().map(Vec::as_slice),
+        )
+        .unwrap();
+        let store = YesnoStore::open(&data).unwrap();
+        let index = ProgressiveScaled12::create(store, 2, model.clone()).unwrap();
+        let vectors: Vec<_> = (0..129)
+            .map(|id| {
+                (0..384)
+                    .map(|d| ((id * 137 + d * 47) % 509) as f32 - 254.)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let mut writer = index.writer();
+        for (id, v) in vectors.iter().enumerate() {
+            writer
+                .put(DocId(id as u64), &model.encode_document(v).unwrap())
+                .unwrap();
+            if id % 8 == 0 {
+                writer.attr(DocId(id as u64), 5).unwrap();
+            }
+        }
+        writer.commit().unwrap();
+        index.store().flush().unwrap();
+        let server = Server::start(&dir, index.store().db().clone(), inline);
+        let peer =
+            ProgressiveScaled12::open(PeerStore::new(&server.socket), 2, model.clone()).unwrap();
+        let queries: Vec<_> = vectors[..17]
+            .iter()
+            .map(|q| model.prepare_query(q).unwrap())
+            .collect();
+        let snap = peer.store().snapshot().unwrap();
+        for filter in [
+            haiiie_core::Filter::All,
+            haiiie_core::Filter::Not(Box::new(haiiie_core::Filter::Term(5))),
+        ] {
+            let truth = index
+                .search(&queries)
+                .filter(filter.clone())
+                .k(10)
+                .exhaustive()
+                .execute()
+                .unwrap()
+                .hits;
+            // Advertised cap4 forces four mandatory workers; optional masks decline.
+            assert_eq!(
+                peer.search(&queries)
+                    .k(10)
+                    .threads(8)
+                    .filter(filter.clone())
+                    .execute_on_snapshot(&snap)
+                    .unwrap()
+                    .hits,
+                truth
+            );
+            // One unrelated open prevents reservation. Addressed reads must still
+            // produce the SAME exact result, without opening unreserved data lanes.
+            let held = snap
+                .open_lanes(&[KeySpace::new(2).live()])
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                peer.search(&queries)
+                    .k(10)
+                    .threads(8)
+                    .filter(filter)
+                    .execute_on_snapshot(&snap)
+                    .unwrap()
+                    .hits,
+                truth
+            );
+            drop(held);
+        }
+        // Shared reservation ownership survives dropping the parent snapshot.
+        let reserved = snap
+            .reserve_lanes(&[peer.keys().forward_high()], 2)
+            .unwrap()
+            .unwrap();
+        let mut lane = reserved
+            .open_lanes_prefix_range(&[peer.keys().forward_high()], 0, 4)
+            .unwrap()
+            .unwrap();
+        drop(reserved);
+        drop(snap);
+        let mut mask = [0; 1024];
+        lane.read(0, 0, &mut mask).unwrap();
+        assert!(mask.iter().any(|&w| w != 0));
+        drop(lane);
+    }
+}
+#[test]
+fn scalar_last_block_preserves_the_maximum_storable_ordinal_in_both_transports() {
+    for inline in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let store = YesnoStore::open(dir.path().join("db")).unwrap();
+        let mut b = Batch::new();
+        b.insert(999, haiiie_core::ORDINAL_MAX);
+        b.insert(999, haiiie_core::ORDINAL_MAX - 3);
+        store.write(&b).unwrap();
+        store.flush().unwrap();
+        let server = Server::start(&dir, store.db().clone(), inline);
+        let snap = PeerStore::new(&server.socket).snapshot().unwrap();
+        let mut mask = [0; 1024];
+        assert!(snap.load_block(999, (1 << 48) - 1, &mut mask).unwrap());
+        assert_eq!(mask[1023], (1 << 62) | (1 << 59));
+        assert!(mask[..1023].iter().all(|&w| w == 0));
+    }
 }

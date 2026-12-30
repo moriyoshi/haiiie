@@ -77,7 +77,13 @@ optional, and the harness enforces most of them.
   again at its end. A cell that is not quiet at both edges is marked
   `qualified: false`; the report never selects it. Idle CPU alone is not
   enough: a disk-bound background writer once doubled an ingest figure while
-  the CPU looked idle.
+  the CPU looked idle. A pinned run also requires every allowed logical CPU
+  to be idle. These checks measure foreign load, not processor equivalence:
+  on heterogeneous hosts, use cores of one model and maximum frequency for
+  comparative kernel trials, or label mixed-core placement as a confound.
+  Provenance records per-CPU identifiers and frequency ceilings where sysfs
+  exposes them. These fields do not establish actual worker placement or
+  operating frequency; missing fields mean unknown, not homogeneous.
 - **Exactness before timing.** An engine that claims exact results under the
   dataset's float metric must reproduce the float ground truth before it is
   timed; differences are tolerated only at a tied k-th distance. haiiie ranks

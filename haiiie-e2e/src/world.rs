@@ -16,6 +16,9 @@ type Result<T> = std::result::Result<T, MontyException>;
 
 const VERBS: &[&str] = &[
     "leader_start",
+    "leader_inline_start",
+    "progressive_write",
+    "progressive_check",
     "follower_start",
     "embedded_start",
     "peer_start",
@@ -205,6 +208,14 @@ impl World {
     }
 
     fn owner(&mut self, name: &str, leader_control: Option<u16>) -> Result<usize> {
+        self.owner_mode(name, leader_control, false)
+    }
+    fn owner_mode(
+        &mut self,
+        name: &str,
+        leader_control: Option<u16>,
+        inline: bool,
+    ) -> Result<usize> {
         let data = self.root.as_path().join(name);
         let config = self.root.as_path().join(format!("{name}.toml"));
         let socket = self.root.as_path().join(format!("{name}.sock"));
@@ -231,7 +242,7 @@ impl World {
         } else {
             "leader"
         };
-        fs::write(&config, format!("[server]\nrole = \"{role}\"\ndata_dir = \"{}\"\n[db]\nshards = 2\n[server.flight]\nlisten = \"127.0.0.1:{flight}\"\n[server.metrics]\nlisten = \"127.0.0.1:{metrics}\"\n{extra}[plugin]\nchannel_socket = \"{}\"\nchannel_socket_mode = \"0600\"\n", data.display(), socket.display())).map_err(err)?;
+        fs::write(&config, format!("[server]\nrole = \"{role}\"\ndata_dir = \"{}\"\n[db]\nshards = 2\n[server.flight]\nlisten = \"127.0.0.1:{flight}\"\n[server.metrics]\nlisten = \"127.0.0.1:{metrics}\"\n{extra}[plugin]\nchannel_inline = {inline}\nchannel_socket = \"{}\"\nchannel_socket_mode = \"0600\"\n", data.display(), socket.display())).map_err(err)?;
         let mut args = vec!["--config".to_owned(), config.display().to_string()];
         if leader_control.is_none() {
             args.push("--insecure-replication".to_owned());
@@ -451,6 +462,146 @@ impl World {
         ))
     }
 
+    // Exercise production codec/peer APIs against a separate yesnod process.
+    // Expected dots bind the original signed fields to their explicit IDs.
+    fn progressive(&self, owner: usize, phase: u64, write: bool) -> Result<()> {
+        use haiiie_core::{DocId, Filter};
+        use haiiie_embed::{ProgressiveScaled12, Scaled12};
+        let socket = match self.handles.get(owner).map(|h| &h.kind) {
+            Some(Kind::Owner { socket, .. }) => socket,
+            _ => return Err(err("progressive operation needs a yesnod owner")),
+        };
+        if phase > 1 {
+            return Err(err("progressive phase must be zero or one"));
+        }
+        let model = Scaled12::fit(
+            384,
+            [vec![-1.; 384], vec![1.; 384]].iter().map(Vec::as_slice),
+        )
+        .map_err(err)?;
+        let mut rows: Vec<(u64, Vec<i16>)> = vec![
+            (0, vec![0; 384]),
+            (21, vec![0; 384]),
+            (42, vec![0; 384]),
+            (65536, vec![2047; 384]),
+        ];
+        rows[1].1[0] = 16;
+        rows[1].1[1] = 1;
+        rows[2].1[0] = 15;
+        if phase == 1 {
+            rows.pop();
+            rows[1].1.fill(-2048);
+        }
+        if write {
+            let store = haiiie_peer::PeerStore::new(socket);
+            let index = if phase == 0 {
+                ProgressiveScaled12::create(store, 9, model)
+            } else {
+                ProgressiveScaled12::open(store, 9, model)
+            }
+            .map_err(err)?;
+            let mut writer = index.writer();
+            if phase == 1 {
+                writer.delete(DocId(65536)).map_err(err)?;
+            }
+            for (id, fields) in rows {
+                let mut code = vec![0; 72];
+                for (d, x) in fields.into_iter().enumerate() {
+                    let bit = d * 12;
+                    let x = (i64::from(x) & 4095) as u64;
+                    code[bit / 64] |= x << (bit % 64);
+                    if bit % 64 > 52 {
+                        code[bit / 64 + 1] |= x >> (64 - bit % 64);
+                    }
+                }
+                writer.put(DocId(id), &code).map_err(err)?;
+                if id == 0 || id == 42 {
+                    writer.attr(DocId(id), 5).map_err(err)?;
+                }
+            }
+            writer.commit().map_err(err)?;
+            return Ok(());
+        }
+        let mut inputs = vec![vec![1.; 384]; 17];
+        inputs[1].fill(0.);
+        inputs[1][0] = 1.;
+        inputs[1][1] = -1.;
+        let prepared: Vec<_> = inputs
+            .iter()
+            .map(|v| model.prepare_query(v).map_err(err))
+            .collect::<Result<_>>()?;
+        let mut last_error = String::new();
+        loop {
+            self.remaining()?;
+            let attempt = (|| -> std::result::Result<bool, String> {
+                let index = ProgressiveScaled12::open(
+                    haiiie_peer::PeerStore::new(socket),
+                    9,
+                    model.clone(),
+                )
+                .map_err(|e| e.to_string())?;
+                for k in [1, 4] {
+                    for workers in [1, 8] {
+                        for filtered in [false, true] {
+                            let selected = if filtered {
+                                Filter::Not(Box::new(Filter::Term(5)))
+                            } else {
+                                Filter::All
+                            };
+                            let hits = index
+                                .search(&prepared)
+                                .k(k)
+                                .threads(workers)
+                                .frontier_factor(1)
+                                .filter(selected)
+                                .execute()
+                                .map_err(|e| e.to_string())?;
+                            if k == 1 && !filtered && phase == 1 && hits.stats.fallback_queries == 0
+                            {
+                                return Err("forced fallback was not exercised".to_owned());
+                            }
+                            for (q, found) in prepared.iter().zip(hits.hits) {
+                                let mut expected: Vec<_> = rows
+                                    .iter()
+                                    .filter(|(id, _)| !filtered || (*id != 0 && *id != 42))
+                                    .map(|(id, x)| {
+                                        (
+                                            *id,
+                                            x.iter()
+                                                .zip(q.weights())
+                                                .map(|(&x, &w)| i64::from(x) * w)
+                                                .sum::<i64>(),
+                                        )
+                                    })
+                                    .collect();
+                                expected.sort_by_key(|&(id, score)| (std::cmp::Reverse(score), id));
+                                expected.truncate(k);
+                                let actual: Vec<_> =
+                                    found.into_iter().map(|h| (h.id.0, h.score)).collect();
+                                if actual != expected {
+                                    return Ok(false);
+                                }
+                            }
+                        }
+                    }
+                }
+                Ok(true)
+            })();
+            match attempt {
+                Ok(true) => return Ok(()),
+                Ok(false) => {}
+                Err(e) => last_error = e,
+            }
+            if self.deadline.saturating_duration_since(Instant::now()) < Duration::from_millis(100)
+            {
+                return Err(err(format!(
+                    "progressive replica did not match phase {phase}: {last_error}"
+                )));
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
     pub fn call(
         &mut self,
         verb: &str,
@@ -461,8 +612,9 @@ impl World {
             return Err(err("host verbs take positional arguments only"));
         }
         let expected = match verb {
-            "leader_start" | "count" | "stop" | "restart" => 1,
-            "embedded_start" | "follower_start" | "delete" | "wait_count" => 2,
+            "leader_start" | "leader_inline_start" | "count" | "stop" | "restart" => 1,
+            "embedded_start" | "follower_start" | "delete" | "wait_count" | "progressive_write"
+            | "progressive_check" => 2,
             "peer_start" => 3,
             "put" | "put_status" | "search" | "oracle" => 4,
             _ => return Err(err("unknown host verb")),
@@ -475,6 +627,19 @@ impl World {
         }
         match verb {
             "leader_start" => Ok(MontyObject::Int(self.owner(string(&args[0])?, None)? as i64)),
+            "leader_inline_start" => {
+                Ok(MontyObject::Int(
+                    self.owner_mode(string(&args[0])?, None, true)? as i64,
+                ))
+            }
+            "progressive_write" => {
+                self.progressive(handle(&args[0])?, integer(&args[1])?, true)?;
+                Ok(MontyObject::Bool(true))
+            }
+            "progressive_check" => {
+                self.progressive(handle(&args[0])?, integer(&args[1])?, false)?;
+                Ok(MontyObject::Bool(true))
+            }
             "follower_start" => {
                 let leader = handle(&args[1])?;
                 let control = match self.handles.get(leader).map(|h| &h.kind) {

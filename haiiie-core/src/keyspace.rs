@@ -48,6 +48,10 @@ pub enum Kind {
     Forward = 0x20,
     /// Binary-index per-block code-weight range.
     Stat = 0x21,
+    /// Signed high-byte rows of the named progressive Scaled12 format.
+    ForwardHigh = 0x22,
+    /// Unsigned low-nibble rows of the named progressive Scaled12 format.
+    ForwardLow = 0x23,
     /// A caller's own boolean attribute, usable directly in a filter.
     Attr = 0x30,
     /// Pending offline compaction: the source version, awaiting acknowledgement.
@@ -155,6 +159,18 @@ impl KeySpace {
         self.key(Kind::Forward, 0)
     }
 
+    /// Progressive Scaled12 high-byte rows (a distinct persisted key kind).
+    #[must_use]
+    pub const fn forward_high(self) -> u64 {
+        self.key(Kind::ForwardHigh, 0)
+    }
+
+    /// Progressive Scaled12 low-nibble rows (a distinct persisted key kind).
+    #[must_use]
+    pub const fn forward_low(self) -> u64 {
+        self.key(Kind::ForwardLow, 0)
+    }
+
     /// Per-block statistics.
     #[inline]
     #[must_use]
@@ -182,7 +198,7 @@ impl KeySpace {
     }
 
     /// Half-open key range for one kind, including its largest index.
-    pub(crate) const fn kind_range(self, kind: Kind) -> (u64, u64) {
+    pub const fn kind_range(self, kind: Kind) -> (u64, u64) {
         (self.key(kind, 0), self.key(kind, Self::INDEX_MAX) + 1)
     }
 }

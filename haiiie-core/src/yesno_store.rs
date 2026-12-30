@@ -53,7 +53,11 @@
 //! use masks allocated lazily per lane and reused across blocks. An absent lane
 //! always supplies zero, even if its scratch held a previous block's bits.
 //! Every path still passes the storage engine's identity, checksum and
-//! snapshot-liveness checks.
+//! snapshot-liveness checks. A lane retains one chunk of lookahead: an absent
+//! requested prefix may precede the next stored chunk, and forgetting that
+//! consumed chunk would force a stream-plan reopen on the next forward read.
+//! Only a request below the previous requested prefix rewinds. Cached reads
+//! still check snapshot eviction before lending words.
 
 use yesno_core::{Db, Snapshot};
 
@@ -70,12 +74,14 @@ pub struct YesnoStore {
 
 /// How many physical shards a newly created index gets.
 ///
-/// **This is a read-concurrency setting, not a storage one.** yesnodb guards
-/// each shard's store with a mutex and takes it once per chunk read, so the
-/// shard count is the number of readers that can decode a chunk at the same
-/// time. At the default of eight, twenty threads spend their time queueing.
+/// This default was selected from the 2026-09-14 shard sweep below, when
+/// yesnodb held its shard-store mutex for every chunk read. Published snapshot
+/// views removed that per-chunk read lock in the consumed `9ed609f` revision.
+/// Shards still determine key placement and write fan-out; their count is no
+/// longer a hard ceiling on concurrent payload readers. The historical sweep
+/// records the derivation of 32, not a current optimum after that change.
 ///
-/// Measured, 2 097 152 documents at D=256, Hamming, k=10 on a twenty-core
+/// Historical measurement: 2 097 152 documents at D=256, Hamming, k=10 on a twenty-core
 /// machine -- query latency in milliseconds, ingest in documents per second:
 ///
 /// ```text
@@ -86,10 +92,10 @@ pub struct YesnoStore {
 ///     64     28 626        1.1 s   8.40 ms     2.95 ms      2.88 ms     2.91x
 /// ```
 ///
-/// Thirty-two is where the trade stops being one-sided: it doubles parallel
+/// In that sweep, thirty-two is where the trade stopped being one-sided: it doubled parallel
 /// throughput for 12% of ingest rate, where sixty-four buys a further 1.3x for
-/// another 12% of ingest and twice the checkpoint time. Serial latency is flat
-/// across the whole range, so nothing is given up by a single-threaded caller.
+/// another 12% of ingest and twice the checkpoint time. Serial latency was flat
+/// across that measured range. A new default needs a new matched sweep.
 ///
 /// Reading the same numbers from the other end, the parallel speedup at the old
 /// default was **1.06x on twenty cores** -- which is to say the parallel scan
@@ -99,9 +105,8 @@ pub struct YesnoStore {
 ///
 /// The count is written to the MANIFEST and `opts.shards` is ignored on reopen,
 /// so this choice cannot be revised later without rebuilding the index. That is
-/// why it is `pub` and why [`YesnoStore::open_with_shards`] exists: an ingest-
-/// heavy index with one querying thread wants a smaller number than this, and
-/// it has to say so before the first write.
+/// why it is `pub` and why [`YesnoStore::open_with_shards`] exists: a caller's
+/// workload-specific choice has to be made before the first write.
 pub const DEFAULT_SHARDS: usize = 32;
 
 impl YesnoStore {
@@ -119,11 +124,11 @@ impl YesnoStore {
     ///
     /// # What this changes, and what it does not
     ///
-    /// A checkpoint blocks every query in flight on the shard it is working on,
-    /// and normally it is triggered from inside `commit` on whichever thread
-    /// happened to write -- so a serving process receives that stall at a moment
-    /// nothing chose. This raises the automatic triggers out of the way, leaving
-    /// [`SetStore::flush`] as the only thing that starts one.
+    /// Checkpoint work can contend with query setup and mutations, and normally
+    /// it may be triggered from inside `commit` on the writing thread. This
+    /// raises the ordinary automatic triggers so a serving process can request
+    /// a checkpoint through [`SetStore::flush`] at a chosen time; the safety
+    /// ceilings described below remain reachable.
     ///
     /// **It moves the stall, it does not shrink it**, and it does not touch the
     /// part of the tail most callers care about. Measured: with checkpoints
@@ -132,17 +137,16 @@ impl YesnoStore {
     /// changes none of it. What deferring does move is the worst case, which
     /// checkpoints own: 363.76 ms with two of them against 138.29 ms with none.
     ///
-    /// Those two figures are from before `Writer::put` learned to emit only the
-    /// difference, and with overwrites that rewrote each document with its own
-    /// code. Both are therefore upper bounds on what a caller sees today: the
-    /// commit half fell by about 5x for a real update. The **shape** is what
-    /// this comment is for and it is unchanged -- deferring moves the worst case
-    /// and leaves the body alone -- but do not quote 82.61 ms as current.
+    /// Those figures are historical: before `Writer::put` emitted only changed
+    /// bits, the writer repeatedly re-put each document's own code. That is now
+    /// a no-op workload. They are neither current latency nor upper bounds on
+    /// every workload. Later changed-code controls also retain query tails when
+    /// checkpoints are deferred, without identifying one universal wait site.
     ///
     /// So the value is narrow and worth stating narrowly: a load-then-serve
-    /// deployment can take the whole checkpoint cost before it starts answering,
-    /// paying it once at a moment it chose. A continuously ingesting one gains
-    /// almost nothing, because what it is suffering from is not checkpoints.
+    /// deployment can checkpoint before it starts answering. For continuous
+    /// ingest, measure ordinary commit interference and checkpoint effects
+    /// separately; deferral does not remove commit work.
     ///
     /// # The cost is disk, and `max_dirty_bytes` is deliberately left alone
     ///
@@ -329,6 +333,21 @@ impl SetSnapshot for YesnoSnapshot {
         Ok(Some(Box::new(YesnoLanes::new(&self.snap, keys, None)?)))
     }
 
+    fn open_prefix_batches(
+        &self,
+        keys: &[u64],
+        lo: u64,
+        hi: u64,
+    ) -> Result<Option<Box<dyn crate::store::PrefixBatches>>> {
+        Ok(Some(Box::new(PreparedLanes {
+            lanes: yesno_core::KeyLanes::in_prefix_range(&self.snap, keys, lo, hi)?,
+            prepared: [0; 64],
+            len: 0,
+            last: None,
+            current: None,
+        })))
+    }
+
     fn supports_bounded_lanes(&self) -> bool {
         true
     }
@@ -347,13 +366,74 @@ impl SetSnapshot for YesnoSnapshot {
     }
 }
 
+// The sparse cursor lends native bitmap storage and expands other shapes on
+// its stack. Sixty-four prefixes is the upstream batch bound, not a corpus cap.
+struct PreparedLanes {
+    lanes: yesno_core::KeyLanes,
+    prepared: [u64; 64],
+    len: usize,
+    last: Option<u64>,
+    current: Option<u64>,
+}
+impl crate::store::PrefixBatches for PreparedLanes {
+    fn prefix_batch_limit(&self) -> usize {
+        64
+    }
+    fn prepare_prefix_batch(&mut self, prefixes: &[u64]) -> Result<()> {
+        if prefixes.is_empty() || prefixes.len() > 64 || self.last.is_some_and(|p| prefixes[0] <= p)
+        {
+            return Err(crate::Error::CorruptMeta("invalid ascending prefix batch"));
+        }
+        self.lanes.check_targets(prefixes)?;
+        self.prepared[..prefixes.len()].copy_from_slice(prefixes);
+        self.len = prefixes.len();
+        self.last = prefixes.last().copied();
+        Ok(())
+    }
+    fn with_prefix_block(
+        &mut self,
+        lane: usize,
+        prefix: u64,
+        visit: &mut dyn FnMut(&crate::BlockMask),
+    ) -> Result<()> {
+        if lane >= self.lanes.lanes()
+            || self.prepared[..self.len].binary_search(&prefix).is_err()
+            || self.current.is_some_and(|p| prefix < p)
+        {
+            return Err(crate::Error::CorruptMeta(
+                "prefix was not prepared in order",
+            ));
+        }
+        if self.current != Some(prefix) {
+            self.lanes.seek_block(prefix)?;
+            self.current = Some(prefix);
+        }
+        if let Some(container) = self.lanes.lane(lane) {
+            if let Some(words) = yesno_core::unstable_arrow::bitmap_words(container)
+                && let Ok(mask) = words.try_into()
+            {
+                visit(mask);
+                return Ok(());
+            }
+            let mut mask = crate::slice::zero_mask();
+            fill_from(container, &mut mask);
+            visit(&mask);
+        } else {
+            visit(&ZERO_BLOCK);
+        }
+        Ok(())
+    }
+}
+
 /// One key's stream, plus the block it is positioned before.
 struct Lane {
     key: u64,
     stream: yesno_core::KeyStream,
-    /// The lowest block this stream can still reach. Reading below it needs a
-    /// fresh stream, because a chunk stream only moves forward.
-    next: u64,
+    /// Previous requested prefix, distinct from the consumed stream position.
+    at: Option<u64>,
+    /// One consumed chunk, possibly ahead of an absent requested prefix.
+    head: Option<(u64, yesno_core::Container)>,
+    exhausted: bool,
 }
 
 /// [`crate::store::Lanes`] over a yesnodb snapshot.
@@ -367,9 +447,6 @@ struct YesnoLanes {
     lanes: Vec<Lane>,
     /// Reapply the original bounds if a caller reads a previous block.
     range: Option<(u64, u64)>,
-    /// Owned refcounted containers keep bitmap words alive throughout one
-    /// all-lane visit. Clearing drops the prior block before fetching the next.
-    borrowed: Vec<Option<yesno_core::Container>>,
     /// Index into the scan's reusable expansion masks for non-bitmap lanes.
     /// Bitmap lanes do not pay an 8 KiB allocation or copy.
     expanded: Vec<Option<usize>>,
@@ -399,18 +476,23 @@ impl crate::store::BlockLanes for ResolvedBlockLanes<'_, '_> {
 }
 
 struct YesnoBlockLanes<'a> {
-    borrowed: &'a [Option<yesno_core::Container>],
+    lanes: &'a [Lane],
+    block: u64,
     expanded: &'a [Option<usize>],
     scratch: &'a [crate::slice::BlockMask],
 }
 
 impl crate::store::BlockLanes for YesnoBlockLanes<'_> {
     fn len(&self) -> usize {
-        self.borrowed.len()
+        self.lanes.len()
     }
 
     fn lane(&self, index: usize) -> &crate::slice::BlockMask {
-        let Some(container) = self.borrowed[index].as_ref() else {
+        let Some((_, container)) = self.lanes[index]
+            .head
+            .as_ref()
+            .filter(|(prefix, _)| *prefix == self.block)
+        else {
             return &ZERO_BLOCK;
         };
         if let Some(words) = yesno_core::unstable_arrow::bitmap_words(container)
@@ -436,7 +518,9 @@ impl YesnoLanes {
                 Ok(Lane {
                     key,
                     stream,
-                    next: 0,
+                    at: None,
+                    head: None,
+                    exhausted: false,
                 })
             })
             .collect::<Result<Vec<_>>>()?;
@@ -444,48 +528,51 @@ impl YesnoLanes {
             snap: snap.clone(),
             lanes,
             range,
-            borrowed: Vec::with_capacity(keys.len()),
             expanded: std::iter::repeat_with(|| None).take(keys.len()).collect(),
         })
     }
 
-    fn chunk(&mut self, lane: usize, block: u64) -> Result<Option<yesno_core::Container>> {
+    fn chunk(&mut self, lane: usize, block: u64) -> Result<Option<&yesno_core::Container>> {
         use yesno_core::stream::ChunkStream;
 
+        // A cached container must not bypass the stream's liveness contract.
+        if self.snap.is_evicted() {
+            return Err(crate::Error::SnapshotExpired {
+                version: self.snap.version(),
+            });
+        }
         let l = &mut self.lanes[lane];
-        // Going backwards means the caller redid a block -- an eviction retry,
-        // or a caller reusing the cursor for a second query. A stream cannot
-        // rewind, and answering "nothing here" would delete every document in
-        // the block from the result without any error. Reopen instead: it costs
-        // exactly what `load_block` costs, on a path taken once per retry.
-        if block < l.next {
+        // Reopen only for a genuinely backward request. Stream consumption can
+        // be ahead across a gap; the retained head serves that forward request
+        // without planning the whole remaining key again.
+        if l.at.is_some_and(|at| block < at) {
             l.stream = match self.range {
                 Some((lo, hi)) => self.snap.key_stream_prefix_range(l.key, lo, hi)?,
                 None => self.snap.key_stream(l.key)?,
             };
+            l.head = None;
+            l.exhausted = false;
         }
-        l.stream.seek(block)?;
-        let Some((prefix, container)) = l.stream.next_chunk()? else {
-            // Nothing at or after `block`. Every later block is empty too, so
-            // `block + 1` is the right resting place: a request for anything
-            // earlier reopens, anything later is genuinely absent.
-            l.next = block + 1;
-            return Ok(None);
-        };
-        // `next_chunk` **consumed** the chunk it returned, so the earliest block
-        // this stream can still serve is the one after `prefix` -- not after
-        // `block`, and not `prefix` itself. Whenever the seek crossed a gap
-        // those differ, and getting it wrong makes the very next read land past
-        // the chunk it asked for and report a populated block as empty.
-        l.next = prefix + 1;
-        Ok((prefix == block).then_some(container))
+        l.at = Some(block);
+        if l.head.as_ref().is_none_or(|(prefix, _)| *prefix < block) {
+            l.head = None;
+            if !l.exhausted {
+                l.stream.seek(block)?;
+                l.head = l.stream.next_chunk()?;
+                l.exhausted = l.head.is_none();
+            }
+        }
+        Ok(l.head
+            .as_ref()
+            .filter(|(prefix, _)| *prefix == block)
+            .map(|(_, container)| container))
     }
 }
 
 impl crate::store::Lanes for YesnoLanes {
     fn read(&mut self, lane: usize, block: u64, out: &mut crate::slice::BlockMask) -> Result<bool> {
         out.fill(0);
-        Ok(self.chunk(lane, block)?.is_some_and(|c| fill_from(&c, out)))
+        Ok(self.chunk(lane, block)?.is_some_and(|c| fill_from(c, out)))
     }
 
     fn with_block(
@@ -495,7 +582,7 @@ impl crate::store::Lanes for YesnoLanes {
         visit: &mut dyn FnMut(&crate::slice::BlockMask),
     ) -> Result<()> {
         let container = self.chunk(lane, block)?;
-        if let Some(ref c) = container
+        if let Some(c) = container
             && let Some(words) = yesno_core::unstable_arrow::bitmap_words(c)
             && let Ok(mask) = words.try_into()
         {
@@ -503,7 +590,7 @@ impl crate::store::Lanes for YesnoLanes {
         } else {
             let mut mask = crate::slice::zero_mask();
             if let Some(c) = container {
-                fill_from(&c, &mut mask);
+                fill_from(c, &mut mask);
             }
             visit(&mask);
         }
@@ -518,26 +605,30 @@ impl crate::store::Lanes for YesnoLanes {
         visit: &mut dyn FnMut(&dyn crate::store::BlockLanes),
     ) -> Result<()> {
         debug_assert!(lane_count <= self.lanes.len());
-        self.borrowed.clear();
         self.expanded.fill(None);
         scratch.clear();
         for lane in 0..lane_count {
-            let container = self.chunk(lane, block)?;
-            if let Some(ref c) = container
+            let expanded = if let Some(c) = self.chunk(lane, block)?
                 && yesno_core::unstable_arrow::bitmap_words(c)
                     .is_none_or(|words| words.len() != crate::slice::BLOCK_WORDS)
             {
                 let slot = scratch.len();
                 scratch.push(crate::slice::zero_mask());
                 fill_from(c, &mut scratch[slot]);
-                self.expanded[lane] = Some(slot);
-            }
-            self.borrowed.push(container);
+                Some(slot)
+            } else {
+                None
+            };
+            self.expanded[lane] = expanded;
         }
         if lane_count <= STACK_BORROWED_LANES {
             let mut masks = [&ZERO_BLOCK; STACK_BORROWED_LANES];
             for (lane, slot) in masks.iter_mut().enumerate().take(lane_count) {
-                *slot = if let Some(container) = self.borrowed[lane].as_ref() {
+                *slot = if let Some((_, container)) = self.lanes[lane]
+                    .head
+                    .as_ref()
+                    .filter(|(prefix, _)| *prefix == block)
+                {
                     if let Some(words) = yesno_core::unstable_arrow::bitmap_words(container)
                         && let Ok(mask) = words.try_into()
                     {
@@ -556,7 +647,8 @@ impl crate::store::Lanes for YesnoLanes {
             });
         } else {
             visit(&YesnoBlockLanes {
-                borrowed: &self.borrowed,
+                lanes: &self.lanes[..lane_count],
+                block,
                 expanded: &self.expanded,
                 scratch,
             });

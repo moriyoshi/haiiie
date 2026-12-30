@@ -223,6 +223,27 @@ with Scaled12Index.open_local("./scaled12-data", "./scale.s12", create=True) as 
     index.checkpoint()
 ```
 
+At 384 coordinates, `progressive=True` selects the separate exact HIGH8/LOW4
+format. It scans high bytes, refines retained candidates using low nibbles, and
+falls back to a complete scan whenever the discarded-score bound cannot prove
+the answer. Ranking and tie-breaking are identical to packed Scaled12; this
+changes storage and work, not accuracy.
+
+```python
+with Scaled12Index.open_local(
+    "./progressive-data", "./scale.s12", create=True, progressive=True
+) as index:
+    index.add_with_ids(embeddings, document_ids)
+    scores, ids = index.search(queries, 10, threads=8)
+    index.checkpoint()
+```
+
+Supply `progressive=True` again on reopen. Existing packed indexes are not
+converted, and ordinary compaction does not support this format. Packed remains
+the default while elapsed-time qualification continues. Rust callers can use
+`haiiie_embed::ProgressiveScaled12` with either the embedded or served store;
+served peers require protocol4 yesnod and the matching client revision.
+
 For a smaller full-coordinate code, fit `Scaled8Index` on representative
 documents before creating the index. The model file contains one fixed-point
 integer range per coordinate; the index stores its identity and refuses a

@@ -154,6 +154,29 @@ impl Batch {
         self
     }
 
+    /// Patch a native chunk from complete word masks in the same transaction.
+    /// Codec layers use this without depending on the storage engine's types.
+    pub fn patch_words(
+        &mut self,
+        key: u64,
+        prefix: u64,
+        clear: &crate::BlockMask,
+        set: &crate::BlockMask,
+    ) -> &mut Self {
+        let container = |words: &crate::BlockMask| {
+            let count = words.iter().map(|w| w.count_ones()).sum();
+            if count == 0 {
+                Container::new_array()
+            } else {
+                Container::Bitmap(yesno_core::container::BitmapContainer::from_words(
+                    words.to_vec(),
+                    count,
+                ))
+            }
+        };
+        self.patch_chunk(key, prefix, container(clear), container(set))
+    }
+
     /// How many operations are pending.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -330,6 +353,34 @@ pub trait SetSnapshot: Send + Sync {
         Ok(None)
     }
 
+    /// Maximum simultaneously open lane handles, if this snapshot is quota-bound.
+    fn lane_capacity(&self) -> Option<usize> {
+        None
+    }
+
+    /// Reserve mandatory data handles before opening optional filter cursors.
+    /// The returned view shares this exact snapshot and its session's budget.
+    /// `None` means unsupported or no capacity; a quota-aware caller must then
+    /// use addressed reads rather than open unreserved mandatory cursors.
+    fn reserve_lanes(
+        &self,
+        _keys: &[u64],
+        _handles: usize,
+    ) -> Result<Option<Box<dyn SetSnapshot>>> {
+        Ok(None)
+    }
+
+    /// Open a forward-only cursor for explicit, strictly ascending prefix batches.
+    /// General `Lanes` keep their separate repeated/backward-read contract.
+    fn open_prefix_batches(
+        &self,
+        _keys: &[u64],
+        _lo: u64,
+        _hi: u64,
+    ) -> Result<Option<Box<dyn PrefixBatches>>> {
+        Ok(None)
+    }
+
     /// Whether `open_lanes_prefix_range` honors its prefix bounds.
     ///
     /// The default keeps compatibility with stores that only implement whole-key
@@ -352,6 +403,22 @@ pub trait SetSnapshot: Send + Sync {
     ) -> Result<Option<Box<dyn Lanes>>> {
         self.open_lanes(keys)
     }
+}
+
+/// Snapshot-owned sparse prefix cursor. Borrowed masks last only for the visit.
+pub trait PrefixBatches: Send {
+    /// Maximum prefixes accepted by one preparation.
+    fn prefix_batch_limit(&self) -> usize;
+    /// Validate the whole strictly ascending batch before advancing any lane.
+    /// Batches advance beyond the last prepared prefix; errors propagate.
+    fn prepare_prefix_batch(&mut self, prefixes: &[u64]) -> Result<()>;
+    /// Visit a prepared prefix in ascending order (repeated lanes are allowed).
+    fn with_prefix_block(
+        &mut self,
+        lane: usize,
+        prefix: u64,
+        visit: &mut dyn FnMut(&crate::BlockMask),
+    ) -> Result<()>;
 }
 
 /// Simultaneously visible block words for a fixed set of lanes.

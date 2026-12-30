@@ -308,3 +308,79 @@ fn yesno_tiled_width_does_not_allocate_a_mask_per_lane() {
         );
     }
 }
+
+/// Missing and repeated forward prefixes must not reopen a whole-key plan.
+/// Both arms check every word against explicit singleton ordinals. Provider
+/// allocations on present reads are shared by the arms; ZERO extra calls are
+/// allowed for gap probes and repeats. Calibration on reopened singleton chunks:
+///
+/// | stored chunks | healthy direct / gaps+repeats | original adapter |
+/// |---|---|---|
+/// | 128 | 410 / 410 | 411 / 6,811 (fails) |
+/// | 512 | 1,588 / 1,588 | not run after the 128-chunk failure |
+///
+/// The original adapter ran only in a private copy, with every full-word
+/// assertion intact. An intermediate caching implementation cloned owned array
+/// payloads: 539 / 667 at128 chunks, also rejected by this unchanged budget.
+#[test]
+fn native_lane_gaps_and_repeats_do_not_allocate_extra_plans() {
+    use haiiie_core::{Batch, SetSnapshot, SetStore, YesnoStore};
+    let _serial = counting_alloc::lock();
+    for chunks in [128_u64, 512] {
+        let dir = tempfile::tempdir().unwrap();
+        {
+            let store = YesnoStore::open(dir.path()).unwrap();
+            let mut batch = Batch::new();
+            for i in 0..chunks {
+                batch.insert(1, (2 * i + 1) * 65536 + i * 7);
+            }
+            store.write(&batch).unwrap();
+            store.flush().unwrap();
+        }
+        let store = YesnoStore::open(dir.path()).unwrap();
+        let snap = store.snapshot().unwrap();
+        let walk = |gaps: bool| {
+            let mut lanes = snap.open_lanes(&[1]).unwrap().unwrap();
+            let mut check = |prefix: u64| {
+                let mut expected = [0; 1024];
+                if prefix % 2 == 1 && prefix < 2 * chunks {
+                    let bit = (prefix / 2 * 7) as usize;
+                    expected[bit / 64] = 1 << (bit % 64);
+                }
+                let mut visits = 0;
+                lanes
+                    .with_block(0, prefix, &mut |words| {
+                        visits += 1;
+                        assert_eq!(words, &expected, "prefix {prefix}");
+                    })
+                    .unwrap();
+                assert_eq!(visits, 1);
+            };
+            for i in 0..chunks {
+                if gaps {
+                    check(2 * i);
+                }
+                check(2 * i + 1);
+                if gaps {
+                    check(2 * i + 1);
+                }
+            }
+            if gaps {
+                check(2 * chunks);
+                check(2 * chunks + 1);
+            }
+        };
+        walk(true); // Warm verification before counting either traversal.
+        let (_, direct) = counting_alloc::count(|| walk(false));
+        let (_, gaps) = counting_alloc::count(|| walk(true));
+        eprintln!("native lane chunks={chunks}: direct={direct}, gap/repeat={gaps}");
+        assert!(
+            direct > 0,
+            "allocation counter control must see stream setup"
+        );
+        assert!(
+            gaps <= direct,
+            "gap/repeat reads reopened plans: {direct} -> {gaps}"
+        );
+    }
+}

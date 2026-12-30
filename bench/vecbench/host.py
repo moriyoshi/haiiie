@@ -52,6 +52,35 @@ def _cpu_times() -> dict[int, tuple[int, int]]:
     return out
 
 
+def _cpu_topology() -> dict[int, dict[str, str]]:
+    """Record optional sysfs identifiers for every allowed logical CPU.
+
+    A quiet affinity set can mix processor models: edge load samples alone
+    cannot make two processes' assignments comparable. These are identifiers
+    and configured ceilings, not observations of worker placement or clocks.
+    Missing fields stay absent rather than implying identical processors.
+    """
+    fields = {
+        "capacity": "cpu_capacity",
+        "max_freq_khz": "cpufreq/cpuinfo_max_freq",
+        "midr_el1": "regs/identification/midr_el1",
+        "core_type": "topology/core_type",
+        "package_id": "topology/physical_package_id",
+        "core_id": "topology/core_id",
+        "thread_siblings": "topology/thread_siblings_list",
+    }
+    out: dict[int, dict[str, str]] = {}
+    for cpu in sorted(os.sched_getaffinity(0)):
+        info = {}
+        for name, relative in fields.items():
+            try:
+                info[name] = (Path(f"/sys/devices/system/cpu/cpu{cpu}") / relative).read_text().strip()
+            except OSError:
+                pass
+        out[cpu] = info
+    return out
+
+
 def _own_jiffies() -> int:
     """This process's utime + stime, which keeps the time of threads that have
     already exited ( a per-thread sum would lose them )."""
@@ -130,7 +159,14 @@ def _untracked_digest() -> str:
     names = _git("ls-files", "-o", "--exclude-standard", cwd=REPO).splitlines()
     h = hashlib.sha256()
     for name in sorted(n for n in names if n and not n.startswith("bench/")):
-        h.update(name.encode() + b"\0" + (REPO / name).read_bytes())
+        path = REPO / name
+        h.update(name.encode() + b"\0")
+        # Git stores a symlink's target string, not the target's contents.
+        # Following an untracked directory link also makes read_bytes fail.
+        if path.is_symlink():
+            h.update(b"symlink\0" + os.fsencode(os.readlink(path)))
+        else:
+            h.update(b"file\0" + path.read_bytes())
     return h.hexdigest()
 
 
@@ -161,6 +197,7 @@ def provenance() -> dict[str, Any]:
         "cpu_count": os.cpu_count(),
         "kernel": platform.release(),
         "cpu_affinity": sorted(os.sched_getaffinity(0)),
+        "cpu_topology": _cpu_topology(),
         "haiiie_untracked_sha256": _untracked_digest(),
     }
 

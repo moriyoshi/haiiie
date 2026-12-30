@@ -7,6 +7,9 @@ license.workspace = true
 publish = false
 
 [dependencies]
+haiiie-core = { path = "../haiiie-core" }
+haiiie-embed = { path = "../haiiie-embed" }
+haiiie-peer = { path = "../haiiie-peer" }
 haiiie-grpc = { path = "../haiiie-grpc" }
 monty = "0.0.21"
 monty-types = "0.0.21"
