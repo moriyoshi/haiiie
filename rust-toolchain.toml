@@ -2,5 +2,5 @@
 # workspace MSRV to 1.98 for the packed-integer-dot kernel; the source pin in
 # YESNO_REVISION moves only after its own gate and a haiiie integration check.
 [toolchain]
-channel = "1.98"
+channel = "1.99"
 components = ["rustfmt", "clippy"]
